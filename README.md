@@ -12,7 +12,7 @@ Both scripts are idempotent and need no manual steps on a fresh Linux machine. R
   - stows claude, code, git, kitty, nvim, tmux, yazi, zed and the external skills.
   - appends one line to `~/.bashrc` that sources `.bashrc` from this repo. `~/.bashrc` stays the machine's own untracked file; the repo's `.bashrc` is not stowed.
   - installs what `.bashrc` uses, the same way on every distro, from upstream release tarballs: liquidprompt into `~/.local/share/liquidprompt`, the fastfetch binary into `~/.local/bin`. Versions and checksums are pinned at the top of the script.
-- `install/home.sh` — personal machine only, after shared: stows claude-home, hyprland-end-4.
+- `install/home.sh` — personal machine only, after shared: stows claude-home, hyprland-end-4, and sets the global git `user.name` and `user.email`.
 
 Only a missing stow stops `shared.sh`. Any other tool that cannot be installed is skipped with a warning, and `.bashrc` skips every tool that is missing.
 
