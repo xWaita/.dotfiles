@@ -2,16 +2,25 @@
 
 ### Setup
 1. git clone to `~/.dotfiles`
-2. install GNU stow
+2. run `install/shared.sh`, from any directory
+3. on a personal machine, run `install/home.sh`
 
-### Install dotfiles
-run `stow <config>` to symlink dotfiles to the correct location. 
-run `stow --no-folding <config>` to link individual files (don't fold folders).
-alternatively, run the idempotent install scripts, from any directory:
-- `install/shared.sh` — dev setup for every machine (claude, code, git, kitty, nvim, tmux, yazi, zed, external skills).
-- `install/home.sh` — personal machine only, after shared: bashrc, claude-home, hyprland-end-4.
+Both scripts are idempotent and need no manual steps on a fresh Linux machine. Run them again after pulling a change to them.
+
+- `install/shared.sh` — dev setup for every machine:
+  - installs GNU stow and bash-completion if missing, through `apt-get`, `dnf`, `pacman` or `zypper`, with `sudo` unless root.
+  - stows claude, code, git, kitty, nvim, tmux, yazi, zed and the external skills.
+  - appends one line to `~/.bashrc` that sources `.bashrc` from this repo. `~/.bashrc` stays the machine's own untracked file; the repo's `.bashrc` is not stowed.
+  - installs what `.bashrc` uses, the same way on every distro, from upstream release tarballs: liquidprompt into `~/.local/share/liquidprompt`, the fastfetch binary into `~/.local/bin`. Versions and checksums are pinned at the top of the script.
+- `install/home.sh` — personal machine only, after shared: stows claude-home, hyprland-end-4.
+
+Only a missing stow stops `shared.sh`. Any other tool that cannot be installed is skipped with a warning, and `.bashrc` skips every tool that is missing.
 
 On a work machine, stow `claude-work` by hand instead of running home.sh.
+
+### Stow by hand
+run `stow <config>` to symlink dotfiles to the correct location. 
+run `stow --no-folding <config>` to link individual files (don't fold folders).
 
 `claude` also sets up Codex: `~/.codex/AGENTS.md` and `~/.agents/skills` link to the same `CLAUDE.md` and skills. Run `mkdir -p ~/.claude ~/.codex ~/.agents` before `stow claude`, otherwise stow folds those dirs into the repo and the agents write their state into it.
 
