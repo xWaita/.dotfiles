@@ -84,7 +84,6 @@ grep -qsxF "$hook" ~/.bashrc || printf '\n%s\n' "$hook" >> ~/.bashrc
 for profile in ~/.bash_profile ~/.bash_login ~/.profile; do [[ -e $profile ]] && break; done
 [[ -e $profile ]] || profile=~/.bash_profile
 grep -qs bashrc "$profile" || printf '\n[ -r ~/.bashrc ] && . ~/.bashrc\n' >> "$profile"
-jjj
 
 # Optional tools: .bashrc skips whatever is missing, so warn instead of failing.
 [[ -r /usr/share/bash-completion/bash_completion ]] || pkg_install bash-completion \
