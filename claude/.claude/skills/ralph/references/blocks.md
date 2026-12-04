@@ -14,6 +14,7 @@ A block buys isolation: its own worktrees and branch, so it runs while other blo
 - A block holding two independent halves, each large enough to run alone, is two blocks.
 - Two blocks so coupled that one cannot be reviewed or proven without the other's unmerged code are one block.
 - Where work cannot be isolated, do not force a block.
+- Finished blocks (`references/layout.md` § blocks/<name>.md) do not count toward the cut. Work added to a plan after they finished is cut among itself by the rules above, so it defaults to one new block.
 
 ## Edges
 

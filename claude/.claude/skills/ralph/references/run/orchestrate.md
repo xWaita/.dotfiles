@@ -70,6 +70,7 @@ Repeat until nothing is runnable and no block workflow is live.
      ```
      - `--no-track` keeps a later push from targeting `base`. With no remote, fork from the local `<base>`.
      - A branch that already exists is a rerun: `git worktree add <worktree> <branch>` when only the worktree is missing, and nothing when both exist.
+     - Under `combined`, a `{plan}` branch whose previous round has landed in `base` restarts from there before the block forks: `git -C <plan worktree> reset --hard origin/<base>`, or the local `<base>` with no remote. That is the case only when at least one block with a worktree in the repo is `merged` and every other one is `todo`; a `done` or `running` block means the branch holds unmerged work, so leave it.
      - A one-block plan under `combined` has no block branch: its worktree is the `{plan}` worktree.
      - Note what each deliverable forked from; § 6 needs it.
    - Set its status to `running` in `PROGRESS.md`.
@@ -98,7 +99,7 @@ The workflow returns `{stopReason, block, tasks}`; every task in `tasks` is comm
      - When the check fails a second time, leave the block `running` and report it. Its dependents do not start.
   3. **Fold the Log.** Read the block file's `## Log`. Where an entry records a divergence from the PRD, edit `PRD.md` to describe what was built, as current state.
   4. Under `land: split`, do § 6 for the block's deliverables now, before its dependents fork from them.
-  5. Set its status to `done`. On a versioned plan, commit the plan files by path: `git -C <plan dir> add -- <plan dir>` then `git -C <plan dir> commit -m "plan: <block> done" -- <plan dir>`. A plan inside its own block worktree was already committed with each task; commit what remains the same way.
+  5. Set its status to `done` and its `finished` to today's date (`date +%F`). On a versioned plan, commit the plan files by path: `git -C <plan dir> add -- <plan dir>` then `git -C <plan dir> commit -m "plan: <block> done" -- <plan dir>`. A plan inside its own block worktree was already committed with each task; commit what remains the same way.
   6. Under `land: combined`, do § 6 for each repo whose deliverable is now complete.
 - `cap` — boxes remain. The block stays `running`; rerunning `/ralph run` resumes it.
 - `blocked: …` — the block stays `running`. Relay the agent's reason.
@@ -115,7 +116,7 @@ A deliverable is complete when its block is (`split`), or when every block with 
 1. **Final review**, when `final-review` is true and the deliverable has commits. Its range starts at the fork point: `git -C <worktree> merge-base <what it forked from> HEAD`, pinned to a full sha. Read `~/.claude/skills/review-flow/SKILL.md` and follow it with the target `<sha>..HEAD` and `repoDir` set to the deliverable's worktree. Deliverables in different worktrees may be reviewed at the same time.
 2. **Check again**, when the final review committed anything: run the repo's `check` in the deliverable's worktree. On a failure, do not publish; report it with the tail of the output.
 3. **Publish**, when `mr` is true and the repo has a remote; with no remote, skip it and say so.
-   - `git -C <worktree> push -u origin <branch>`.
+   - `git -C <worktree> push -u origin <branch>`. When the push is rejected because the remote branch still holds a round already merged into `base`, push with `--force-with-lease`.
    - Open a draft MR/PR with the tool matching the remote's host: `gh pr create --draft --base <target> --head <branch>`, or `glab mr create --draft --target-branch <target> --source-branch <branch>`. When one is already open for the branch, the push updated it.
    - `<target>` is the repo's `base`. Under `split`, a block stacked on a single unmerged dependency targets that dependency's branch.
    - Title and body follow the `git` skill and the repo's conventions: what the deliverable changes, from the plan title and the summaries of the blocks it holds. Never cite the plan directory.

@@ -8,7 +8,7 @@ The correctness lens for a plan: holes, bugs and false premises in the design it
 
 ## Scope
 
-Review the plan as one design: `PRD.md`, `PROGRESS.md` and every file under `blocks/`, or the single plan file. A design splits across spec, block cut and checklists, and its contradictions live in the seams between them.
+Review the plan as one design: `PRD.md`, `PROGRESS.md` and every file under `blocks/`, or the single plan file. A design splits across spec, block cut and checklists, and its contradictions live in the seams between them. A finished block (`layout.md`) is history: read it for what later blocks build on, and never report where it differs from the PRD.
 
 ## Read the code first
 
@@ -29,7 +29,7 @@ When a hole's fix would need a decision about a capability, classify it per `~/.
 Check the plan against the conventions loaded above. Report a violation only where it changes what gets built:
 
 - a task an agent cannot execute without guessing
-- a spec item no task implements
+- a spec item that the code does not hold yet and no task implements
 - a contradiction between spec and checklist
 - a block cut that cannot run as drawn: two unordered blocks writing the same file, a missing or false edge, a block missing its `Worktrees` rows
 

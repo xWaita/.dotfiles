@@ -38,7 +38,7 @@ Workflow rejects a `scriptPath` outside the working directory, so read `scripts/
 
 All paths absolute.
 
-- **Cut**, one agent with the plan to itself: on a draft it writes `PROGRESS.md` and an empty file per block; otherwise it checks the block structure and fixes it, moving tasks between blocks where needed.
+- **Cut**, one agent with the plan to itself: on a draft it writes `PROGRESS.md` and an empty file per block; otherwise it checks the block structure and fixes it, moving tasks between blocks and adding a block for PRD items nothing covers, where needed.
 - **Draft**, one agent per block that has no tasks: writes the block's checklist from the PRD and the code.
 - **Round**, one agent per block, all blocks in parallel: reviews every unticked task and the whole checklist, fixes, then compacts. A block repeats rounds until one fixes no fresh Medium-or-higher finding and merges no tasks.
 - Then the cut runs again, on whatever the rounds changed, and only the blocks it changes get further rounds. The loop ends when a cut fixes nothing significant and no block file changed after it.

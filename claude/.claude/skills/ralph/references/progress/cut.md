@@ -17,16 +17,16 @@ When `draft` is true, `progressPath` does not exist and you write it (Draft). Ot
 
 ## Check
 
-1. Read every block file. A block whose status is `running`, `done` or `merged` is frozen: never edit its file, move a task into or out of it, or change its rows or edges.
+1. Read every block file. A block whose status is `running`, `done` or `merged` is frozen: never edit its file, move a task into or out of it, or change its rows or edges. A `done` or `merged` block is finished per `layout.md`: read what it covers from the code.
 2. Judge the structure against `blocks.md` and `layout.md`. Look for:
    - **cut** — a block too thin to earn its worktrees; two blocks so coupled they are one; a block holding independent halves each large enough to run in parallel.
    - **edge** — a dependency the diagram lacks, or an edge naming no real dependency.
    - **isolation** — two blocks with no path between them writing the same file. Compare their tasks' `Files:` lists, and the PRD where a block has no tasks yet.
-   - **coverage** — an in-scope PRD item no block's `Implements:` covers, or one that two blocks cover.
+   - **coverage** — an in-scope PRD item that the code does not hold yet and no unfinished block's `Implements:` covers, or one that two unfinished blocks cover. On a versioned plan, `git log -p --since='<finished> 00:00' -- <prdPath>` shows what the PRD gained since a block finished.
    - **worktree** — a `Repos` or `Worktrees` row missing, wrong against the repositories on disk, or not following the naming in `layout.md`; a `check` that is empty while the repo has a test suite, or that does not run from the repo root.
 3. `planIssues` lists defects the per-block agents found and could not fix. Those located in `progressPath` are yours: treat each as a candidate finding. Leave those in the PRD for the user.
 4. Check each finding against the plan and the code; drop what you cannot point at. Rate each per `~/.claude/skills/common/rating.md`, as plan mechanics. `ledger` lists every finding earlier passes returned; mark one `fresh` false when the ledger already holds it, however reworded.
-5. Fix every real finding, whatever its severity: move tasks between block files, renumbering both files per `tasks.md`; add or remove edges; merge or split blocks; correct rows. A moved task keeps its spec word for word. Never bend the cut to make a finding go away: when two cuts are equally sound, keep the existing one. A fix in an intent-question class per `step.md` gets outcome `question`.
+5. Fix every real finding, whatever its severity: move tasks between block files, renumbering both files per `tasks.md`; add or remove edges; merge or split blocks; correct rows; add a block for uncovered work that fits no `todo` block, with its file as Draft step 5 writes one, its `Blocks` and `Worktrees` rows at status `todo`, and its node and edges in the diagram. A moved task keeps its spec word for word. Never bend the cut to make a finding go away: when two cuts are equally sound, keep the existing one. A fix in an intent-question class per `step.md` gets outcome `question`.
 6. Commit per `step.md` with a concise message such as `progress: merge docs into api block`.
 
 ## Report

@@ -16,4 +16,4 @@ Compact toward:
 - Log entries kept only for facts a future agent can't recover from the spec and the code at the current commit;
 - the table columns, frontmatter keys and section order `layout.md` gives, since the run parses them.
 
-Never change what the plan specifies, never touch a ticked task, and never move a task between blocks: the block cut belongs to `/ralph refine progress`.
+Never change what the plan specifies, never touch a ticked task or the file of a finished block (`layout.md`), and never move a task between blocks: the block cut belongs to `/ralph refine progress`.

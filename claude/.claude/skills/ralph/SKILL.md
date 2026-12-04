@@ -19,6 +19,7 @@ A verb below acts only when the user typed `/ralph …` or asked for that verb i
 - **State lives in files, never in a session.** Every agent starts cold and reads the plan, so any run resumes by rerunning it, and a usage limit costs nothing but time.
 - **The plan must be self-sufficient.** The implementing agent cannot ask a question; whatever is unstated is guessed silently.
 - **Spec and implementation are separate documents.** The PRD states the target state and its invariants; block files state order and steps. Neither restates the other, and the PRD holds no history.
+- **The PRD stays current; finished blocks are history.** A block is dated when it is done. From then on its file is never edited and may differ from the PRD. Once every block is finished, keeping the PRD current comes first: larger new work goes into new blocks, and small, contained work is made inline with the PRD edited to match.
 - **One task is one context, one commit, one review.** Its size is bounded below by the cold start and by what a review can judge, and above by fitting the work and its review-and-fix in one window each.
 - **Proof before tick.** Each task names a command that fails before it and passes after. Each repo names a `check`, its whole test suite, which must pass on every tip that blocks fork from or that is published.
 - **No agent grades its own work.** Code and plans are both reviewed by an agent that did not write them, and every commit is reviewed before it lands.
@@ -72,7 +73,7 @@ The request is free text. Its first words usually name the verb; otherwise route
 | `status` | Show where the plan stands |
 | `review` / `compact` | One pass of the plan correctness review, or of plan compaction |
 
-The usual order is `new`, `refine plan`, `refine progress`, `run`.
+The usual order is `new`, `refine plan`, `refine progress`, `run`. To extend a plan whose blocks are finished: `change` the PRD, then `refine progress` and `run`; or, for small contained work, change the code inline and the PRD with it.
 
 ### new
 
@@ -84,7 +85,7 @@ The usual order is `new`, `refine plan`, `refine progress`, `run`.
 ### change
 
 - Read the plan first, then edit it per the references above. A PRD edit replaces the text it supersedes.
-- Never edit a ticked task, or the file of a block that a workflow is running.
+- Never edit a ticked task, the file of a block that a workflow is running, or the file of a finished block (`references/layout.md` § blocks/<name>.md). Work a finished block lacks goes into a new block (add it by hand, or leave it to `refine progress`, which adds a block for PRD items nothing covers), or inline per that section when it is small.
 - After a PRD change to a plan that has blocks, say that `refine progress` re-checks the cut and the checklists against it.
 
 ### refine plan
