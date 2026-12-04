@@ -13,13 +13,12 @@ A block buys isolation: its own worktrees and branch, so it runs while other blo
 - A repository boundary is a common cut, not a required one. A change tightly coupled across two repos is one block spanning both, with one worktree per repo.
 - A block holding two independent halves, each large enough to run alone, is two blocks.
 - Two blocks so coupled that one cannot be reviewed or proven without the other's unmerged code are one block.
-- Where work cannot be isolated, do not force a block.
 - Finished blocks (`references/layout.md` § blocks/<name>.md) do not count toward the cut. Work added to a plan after they finished is cut among itself by the rules above, so it defaults to one new block.
 
 ## Edges
 
-- `a --> b` in the dependency diagram means b builds on code a produces. Keep edges minimal: every edge serialises two blocks.
-- An edge must name a real dependency: b reads, calls or extends something a writes. Shared subject matter is not a dependency.
+- `a --> b` in the dependency diagram means b builds on code a produces: b reads, calls or extends something a writes. Shared subject matter is not a dependency.
+- Keep edges minimal: every edge serialises two blocks.
 - **Disjoint files.** Two blocks with no path between them in the diagram may run at the same time, so in every repo they share they must write disjoint files. When they would write the same file, add an edge or merge the blocks.
 - An edge between blocks in different repos means the dependent needs code that is unmerged in another repo. The dependent block's `## Rules` must say how it sees that code (for example a path dependency on the dependency's worktree). When there is no way, the plan sets `blocking`.
 

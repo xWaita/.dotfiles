@@ -84,7 +84,11 @@ graph TD
 ````
 
 - **Frontmatter**: the only home of a plan's settings. Every key is optional and defaults to the value shown. `references/blocks.md` defines `land` and `blocking`.
-- **Repos**: one row per repository the plan changes. `repo` is the short name that blocks and task paths use. `base` is the branch deliverables merge into, and differs per repo. `branch` and `worktree` are the combined `{plan}` branch and its worktree; leave both empty under `land: split`. `check` is the command that runs the repo's whole test suite from a worktree's root; a run executes it on every tip that blocks fork from or that is published. An empty cell or absent column means the repo has no check.
+- **Repos**: one row per repository the plan changes.
+  - `repo`: the short name that blocks and task paths use.
+  - `base`: the branch deliverables merge into. It differs per repo.
+  - `branch`, `worktree`: the combined `{plan}` branch and its worktree. Leave both empty under `land: split`.
+  - `check`: the command that runs the repo's whole test suite from a worktree's root. A run executes it on every tip that blocks fork from or that is published. An empty cell or absent column means the repo has no check.
 - **Blocks**: one row per block, in no required order. `finished` is the date the block became `done`, as `YYYY-MM-DD`: empty before then, and kept when the block becomes `merged`. `status` is one of:
   - `todo`: not started.
   - `running`: a block workflow owns it. With no live workflow it is an interrupted block, and rerunning resumes it.
@@ -121,11 +125,15 @@ Implements: PRD §Cart API, §Cart page
 - `Implements:` names the PRD sections the block builds. Every in-scope PRD item is either already built or belongs to exactly one unfinished block.
 - `## Rules` is optional and binds every task in the block.
 - `## Tasks` is in priority order, highest at the top; tasks run one at a time. `references/tasks.md` defines what a task pins and how large it is.
-- Task ids (`T1`, `T2`, …) are local to the block file. Nothing outside the file cites one.
+- Task ids (`T1`, `T2`, …) are local to the block file. Nothing outside the file cites one, the PRD included, so renumbering a block touches no other file.
 - A path or proof carries a `repo:` prefix when the block changes more than one repo, and none otherwise. A path is relative to the repo root, and a proof runs from the root of that repo's worktree.
 - A ticked task is done and committed: never edit, merge or split it. Later tasks build on its code.
 - A block is complete when no unticked box remains. The main session then marks it `done`, with its `finished` date, in `PROGRESS.md`.
-- A **finished** block is one whose status is `done` or `merged`. Its file records what was built as of its `finished` date: never edit it, and never bring it back in step with the PRD, which keeps changing after that date. What a finished block covers is read from the code, not from its checklist or its `Implements:` line. Work that a later PRD change needs goes into a new block or a `todo` block, never into a finished one. Once every block is finished, work that is well-scoped, contained and small (about what one or two tasks would hold) needs no block: make it inline, outside the loop.
+- A **finished** block is one whose status is `done` or `merged`.
+  - Its file records what was built as of its `finished` date: never edit it, and never bring it back in step with the PRD, which keeps changing after that date.
+  - What a finished block covers is read from the code, not from its checklist or its `Implements:` line.
+  - Work that a later PRD change needs goes into a new block or a `todo` block, never into a finished one.
+  - Once every block is finished, work that is well-scoped, contained and small (about what one or two tasks would hold) needs no block: make it inline, outside the loop.
 
 ## Write ownership
 
@@ -140,11 +148,10 @@ Each file has one writer at a time, so nothing in a plan directory is ever merge
 
 - A run agent writes only its block file and its block's worktrees. When what it built diverges from the PRD, it records that in the block's Log; the main session folds it into `PRD.md` when the block finishes.
 - `status` and `finished` are written only by the main session.
-- The PRD never cites a task id, so renumbering a block never touches it.
 
 ## Log
 
-Append a Log entry **only when the task surfaced something a future agent needs and can't recover from `git log --stat <commit>` or the code itself**. If there's nothing of that kind, skip the entry. Entries go in chronological order, newest at the bottom, under the block file's `## Log`:
+Append a Log entry only when the task surfaced something a future agent needs and can't recover from `git log --stat <commit>` or the code itself. Entries go in chronological order, newest at the bottom, under the block file's `## Log`:
 
 ```
 ### YYYY-MM-DD — T<n>

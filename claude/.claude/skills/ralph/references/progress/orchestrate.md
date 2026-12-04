@@ -4,7 +4,7 @@
 
 The main session's instructions for `/ralph create progress` and `/ralph refine progress`: make a plan's `PROGRESS.md` and block files well-cut, well-specified and well-sized for implementing its `PRD.md`.
 
-On a versioned plan this is the user's request to commit: the cut, each draft, and each round's review fixes and compaction are separate commits of plan files, by path. It edits `PROGRESS.md` and the block files only. It never touches code or the PRD: spec defects come back as plan issues, for `/ralph refine plan` or the user.
+On a versioned plan, either verb is the user's request to commit: the cut, each draft, and each round's review fixes and compaction are separate commits of plan files, by path. The loop edits `PROGRESS.md` and the block files only. It never touches code or the PRD: spec defects come back as plan issues, for `/ralph refine plan` or the user.
 
 ## 1. Resolve
 

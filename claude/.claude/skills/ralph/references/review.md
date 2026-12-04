@@ -10,11 +10,11 @@ The correctness lens for a plan: holes, bugs and false premises in the design it
 
 Review the plan as one design: `PRD.md`, `PROGRESS.md` and every file under `blocks/`, or the single plan file. A design splits across spec, block cut and checklists, and its contradictions live in the seams between them. A finished block (`layout.md`) is history: read it for what later blocks build on, and never report where it differs from the PRD.
 
+Read `prd.md`, `tasks.md`, `blocks.md` and `layout.md` beside this file for the conventions the plan is judged against. A single-file plan is judged against `prd.md` and `tasks.md` only.
+
 ## Read the code first
 
-A design flaw is rarely visible in the plan alone; it shows up as a mismatch with what already exists. Having read the plan in full, read what it plugs into: the types it extends, the callers it changes, the utilities next to what it proposes to write. Delegate that reading to an `Explore` agent when the surface is wide.
-
-Read `prd.md`, `tasks.md`, `blocks.md` and `layout.md` beside this file for the conventions the plan is judged against. A single-file plan is judged against `prd.md` and `tasks.md` only.
+Having read the plan in full, read what it plugs into: the types it extends, the callers it changes, the utilities next to what it proposes to write. A design flaw is rarely visible in the plan alone; it shows up as a mismatch with what already exists. Delegate that reading to an `Explore` agent when the surface is wide.
 
 ## Hunt — the design
 

@@ -17,21 +17,21 @@ A verb below acts only when the user typed `/ralph …` or asked for that verb i
 ## Principles
 
 - **State lives in files, never in a session.** Every agent starts cold and reads the plan, so any run resumes by rerunning it, and a usage limit costs nothing but time.
+- **The main session orchestrates and stays small.** It schedules, merges, gates and reports; agents read the PRD and the code.
+- **One writer per file.** It removes every merge problem inside the plan directory.
+- **One home per setting.** A setting is a frontmatter key of `PROGRESS.md`; a request overrides it for one run and never writes it back. There are no command-line flags.
 - **The plan must be self-sufficient.** The implementing agent cannot ask a question; whatever is unstated is guessed silently.
 - **Spec and implementation are separate documents.** The PRD states the target state and its invariants; block files state order and steps. Neither restates the other, and the PRD holds no history.
-- **The PRD stays current; finished blocks are history.** A block is dated when it is done. From then on its file is never edited and may differ from the PRD. Once every block is finished, keeping the PRD current comes first: larger new work goes into new blocks, and small, contained work is made inline with the PRD edited to match.
+- **The PRD stays current; finished blocks are history.** A block is dated when it is done. From then on its file is never edited and may differ from the PRD. Once every block is finished, keeping the PRD current comes first.
+- **Plans are ephemeral.** Durable knowledge moves into code, CLAUDE.md and skills; nothing durable cites a plan directory.
 - **One task is one context, one commit, one review.** Its size is bounded below by the cold start and by what a review can judge, and above by fitting the work and its review-and-fix in one window each.
 - **Proof before tick.** Each task names a command that fails before it and passes after. Each repo names a `check`, its whole test suite, which must pass on every tip that blocks fork from or that is published.
+- **Blocks exist for isolation, not organisation.** A block earns its worktrees by being independent and large enough.
+- **One loop shape for every size.** A small adhoc change is one block of a few tasks; a programme is many blocks. Scale by composing blocks, never by adding workflow variants. Below one task, skip ralph and make the change inline.
 - **No agent grades its own work.** Code and plans are both reviewed by an agent that did not write them, and every commit is reviewed before it lands.
 - **Review points are fixed by the workflow, not chosen in the moment.** That is what makes unattended commits acceptable at any task size.
 - **Unattended loops never decide intent.** A fix that drops a capability, replaces a chosen design, costs a migration or trades one cost for another is reported as a question.
 - **Loops converge, they do not perfect.** A loop stops when a round fixes nothing fresh at Medium or above; caps are backstops, not targets.
-- **Blocks exist for isolation, not organisation.** A block earns its worktrees by being independent and large enough.
-- **One writer per file.** It removes every merge problem inside the plan directory.
-- **One home per setting.** A setting is a frontmatter key of `PROGRESS.md`; a request overrides it for one run and never writes it back. There are no command-line flags.
-- **The main session orchestrates and stays small.** It schedules, merges, gates and reports; agents read the PRD and the code.
-- **Plans are ephemeral.** Durable knowledge moves into code, CLAUDE.md and skills; nothing durable cites a plan directory.
-- **One loop shape for every size.** A small adhoc change is one block of a few tasks; a programme is many blocks. Scale by composing blocks, never by adding workflow variants. Below one task, skip ralph and make the change inline.
 
 ## Conventions
 
@@ -56,7 +56,13 @@ Review points, each by an agent that did not write the work:
 
 ## Plan resolution
 
-The plan directory is, in order: a path the request names; `~/.claude/ralph/<name>/` when the request names a plan by name; the plan this conversation is already working on; otherwise ask, listing the directories under `~/.claude/ralph/` and any plan directory in the working directory. Never search deeper or guess between two candidates.
+The plan directory is the first of:
+
+1. a path the request names;
+2. `~/.claude/ralph/<name>/`, when the request names a plan by name;
+3. the plan this conversation is already working on.
+
+Otherwise ask, listing the directories under `~/.claude/ralph/` and any plan directory in the working directory. Never search deeper or guess between two candidates.
 
 ## Verbs
 
@@ -85,7 +91,7 @@ The usual order is `new`, `refine plan`, `refine progress`, `run`. To extend a p
 ### change
 
 - Read the plan first, then edit it per the references above. A PRD edit replaces the text it supersedes.
-- Never edit a ticked task, the file of a block that a workflow is running, or the file of a finished block (`references/layout.md` § blocks/<name>.md). Work a finished block lacks goes into a new block (add it by hand, or leave it to `refine progress`, which adds a block for PRD items nothing covers), or inline per that section when it is small.
+- Never edit a ticked task, the file of a block that a workflow is running, or the file of a finished block (`references/layout.md` § blocks/<name>.md). Work a finished block lacks goes inline when it is small, per that section. Otherwise it goes into a new block: add it by hand, or leave it to `refine progress`, which adds a block for PRD items nothing covers.
 - After a PRD change to a plan that has blocks, say that `refine progress` re-checks the cut and the checklists against it.
 
 ### refine plan
