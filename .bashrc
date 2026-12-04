@@ -1,5 +1,9 @@
-# Sourced from ~/.bashrc by the line install/shared.sh appends. Every tool here is optional:
-# guard each one, and end with status 0, which the first prompt shows.
+# source environment for all shells
+[[ :$PATH: == *":$HOME/.local/bin:"* ]] || export PATH="$HOME/.local/bin:$PATH"
+if [[ -r ~/.cargo/env ]]; then . ~/.cargo/env; fi
+if [[ -r ~/.env ]]; then . ~/.env; fi
+
+# stop if shell non-interactive
 [[ $- != *i* ]] && return
 
 alias ls='ls --color=auto'
@@ -7,10 +11,6 @@ alias grep='grep --color=auto'
 
 alias g="git"
 alias s="source .venv/bin/activate"
-
-[[ :$PATH: == *":$HOME/.local/bin:"* ]] || export PATH="$HOME/.local/bin:$PATH"
-if [[ -r ~/.cargo/env ]]; then . ~/.cargo/env; fi
-if [[ -r ~/.env ]]; then . ~/.env; fi
 
 # g completes like git. bash-completion loads git's completion lazily, so force it:
 # the loader is _comp_load since bash-completion 2.12, __load_completion before.

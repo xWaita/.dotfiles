@@ -79,10 +79,12 @@ done
 hook="[ -r \"$DOTFILES/.bashrc\" ] && . \"$DOTFILES/.bashrc\""
 grep -qsxF "$hook" ~/.bashrc || printf '\n%s\n' "$hook" >> ~/.bashrc
 
-# A login shell (ssh) reads the first of these that exists and never ~/.bashrc itself.
-if [[ ! -e ~/.bash_profile && ! -e ~/.bash_login && ! -e ~/.profile ]]; then
-  echo '[ -r ~/.bashrc ] && . ~/.bashrc' > ~/.bash_profile
-fi
+# A login shell (ssh, tmux) reads the first of these that exists and never ~/.bashrc itself.
+# Append to that one: creating ~/.bash_profile would shadow an existing ~/.profile.
+for profile in ~/.bash_profile ~/.bash_login ~/.profile; do [[ -e $profile ]] && break; done
+[[ -e $profile ]] || profile=~/.bash_profile
+grep -qs bashrc "$profile" || printf '\n[ -r ~/.bashrc ] && . ~/.bashrc\n' >> "$profile"
+jjj
 
 # Optional tools: .bashrc skips whatever is missing, so warn instead of failing.
 [[ -r /usr/share/bash-completion/bash_completion ]] || pkg_install bash-completion \
