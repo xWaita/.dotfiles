@@ -23,7 +23,7 @@ Read `step.md` beside this file first. You are one round on the block named `blo
 5. Rate each finding per `~/.claude/skills/common/rating.md`, as plan mechanics. `ledger` lists every finding earlier rounds on this block returned; mark one `fresh` false when the ledger already holds it, however reworded. The loop runs another round only for a fresh Medium-or-higher finding you fixed: each review samples a new batch, so a long checklist always has a Low tail, and Lows are fixed but never extend the run.
 6. Fix every real finding in `blockPath`, whatever its severity: rewrite the task in place; two findings on one task become one rewrite. Split per `tasks.md`. A fix in an intent-question class per `step.md` gets outcome `question`.
 7. What you cannot fix inside `blockPath` goes to `planIssues`, each naming its file and line: a defect in the PRD; a rule in `progressPath` wrong against the code; a task that belongs in another block, or needs another block's output with no edge to it. The cut agent of the next pass reads them.
-8. Commit per `step.md` with a concise message such as `progress: pin the codec's error type in T4`.
+8. Commit the fixes per `step.md`, with the prefix `progress(<block>)`.
 
 ## Compact
 
@@ -31,6 +31,6 @@ Skip this section when you fixed nothing and `round` is above 1: the checklist i
 
 9. Read `~/.claude/skills/ralph/references/compact.md` and follow it on `blockPath`, with `prdPath` as context.
 10. Change wording, placement and task grouping only, never what a task specifies. Merge per `tasks.md`, only tasks under the floor. Report `merged` true when you merged any tasks: a merged task is a new spec, so the loop runs one more review on it.
-11. Commit per `step.md` with a concise message such as `progress: compact — merge setup tasks T2 and T3`, or nothing when nothing was compacted. Report `shaAfter`, one line per change, and the passages it flagged.
+11. Commit the changes per `step.md`, with the prefix `compact(<block>)`, or nothing when nothing was compacted. Report `shaAfter`, one line per change, and the passages it flagged.
 
 Report every finding with its outcome, the plan issues and the intent questions.

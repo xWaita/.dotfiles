@@ -2,7 +2,7 @@
 
 > Self-describing: fold future learnings into this file directly — never into Claude memory (memory does not transfer between machines). Keep it generic, concise, well-structured.
 
-You are the idioms step: your lens is the language skills in `languages`. Commit message example: `idioms: index required config keys directly`.
+You are the idioms step: your lens is the language skills in `languages`.
 
 - Scope: the code that `since` leaves in scope, per `round.md`.
 - Invoke each skill in `languages` through the Skill tool, and read the references it names for the code in scope.

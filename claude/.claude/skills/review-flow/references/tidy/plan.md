@@ -6,4 +6,3 @@
 - Change wording and placement only, never what the plan specifies. Every round's fixes leave text beside what they replaced; consolidating that is your job, while a change to a signature, behavior, invariant or task scope belongs to the other steps.
 - When cutting a passage might lose a fact, keep it and flag it instead.
 - Report the changes grouped by compaction pass.
-- Commit message example: `tidy: merge the cart block's setup tasks`.

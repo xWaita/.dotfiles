@@ -7,4 +7,3 @@
 - Comments, docstrings and documentation: check those in scope against the documentation rules of the `CLAUDE.md` files in force, `repoDir`'s included, and against the skill for the files' language when one exists (`python`, `rust`). Fix every breach.
 - When a test you add fails because the target is wrong, leave the test out and flag the defect: its fix changes behavior, which belongs to the review step.
 - When the target has a formatter and tests, run them over what you changed.
-- Commit message example: `tidy: drop the getter tests in sync`.

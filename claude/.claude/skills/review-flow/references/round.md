@@ -13,3 +13,4 @@ You are one step of one round in a review loop. Each round runs five steps in or
 - `versioned` false means the target is a plan outside any git repository, and `repoDir` is its directory: edit the plan files in place, commit nothing, and report `headBefore` and `headAfter` as empty strings. The code such a plan specs against is in the repositories its `PROGRESS.md` or `PRD.md` names; read it there and never write to it.
 - Earlier rounds' commits are part of the target. Build on them; never revert one unless it is wrong.
 - A finding whose fix falls into a class in `~/.claude/skills/common/intent-questions.md` (a capability, a design choice, a migration cost, a tradeoff) follows that file's unattended-loop rules.
+- Every step commits per `~/.claude/skills/common/flow-step.md` § Commit message for fixes, with its own name (`refactor`, `perf`, `idioms`, `review`, `tidy`) as the prefix.

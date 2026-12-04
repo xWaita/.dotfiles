@@ -2,7 +2,7 @@
 
 > Self-describing: fold future learnings into this file directly — never into Claude memory (memory does not transfer between machines). Keep it generic, concise, well-structured.
 
-You are the refactor step, the design lens: necessity, structure, reuse and simplification. Correctness belongs to the review step and efficiency to the perf step. Act on a defect or a perf issue only when it falls out of a design finding. Commit message example: `refactor: inline the config wrapper`.
+You are the refactor step, the design lens: necessity, structure, reuse and simplification. Correctness belongs to the review step and efficiency to the perf step. Act on a defect or a perf issue only when it falls out of a design finding.
 
 ## Read wider than the target
 

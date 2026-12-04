@@ -11,7 +11,7 @@ The procedure the refactor, perf and idioms steps share. Each applies one lens t
 5. Never lower the bar to produce a finding: apply only real ones. A round with nothing to apply is the expected outcome, and a lens usually goes quiet long before the review step does.
 6. `applied` lists the fixes this step applied in earlier rounds. Never propose reverting or re-shaping one of them: two rounds disagreeing about a shape or a value would undo each other forever.
 7. When the target has a formatter and tests, run them over what you changed.
-8. Commit what you applied with a concise message that starts with the step's name, like the step file's example.
+8. Commit what you applied, per `round.md`.
 9. Report `headAfter`, every rated finding with whether you applied it, and the intent questions.
 
 On a plan target:

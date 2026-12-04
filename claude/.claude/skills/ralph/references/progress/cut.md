@@ -27,7 +27,7 @@ When `draft` is true, `progressPath` does not exist and you write it (Draft). Ot
 3. `planIssues` lists defects the per-block agents found and could not fix. Those located in `progressPath` are yours: treat each as a candidate finding. Leave those in the PRD for the user.
 4. Check each finding against the plan and the code; drop what you cannot point at. Rate each per `~/.claude/skills/common/rating.md`, as plan mechanics. `ledger` lists every finding earlier passes returned; mark one `fresh` false when the ledger already holds it, however reworded.
 5. Fix every real finding, whatever its severity: move tasks between block files, renumbering both files per `tasks.md`; add or remove edges; merge or split blocks; correct rows; add a block for uncovered work that fits no `todo` block, with its file as Draft step 5 writes one, its `Blocks` and `Worktrees` rows at status `todo`, and its node and edges in the diagram. A moved task keeps its spec word for word. Never bend the cut to make a finding go away: when two cuts are equally sound, keep the existing one. A fix in an intent-question class per `step.md` gets outcome `question`.
-6. Commit per `step.md` with a concise message such as `progress: merge docs into api block`.
+6. Commit the fixes per `step.md`, with the prefix `cut`.
 
 ## Report
 

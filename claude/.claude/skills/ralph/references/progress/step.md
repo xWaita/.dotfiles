@@ -17,5 +17,5 @@ You are one step of a loop that makes a ralph plan executable: cut into blocks t
 `versioned` says whether the plan directory is inside a git work tree.
 
 - When false, commit nothing and report `shaBefore` and `shaAfter` as empty strings.
-- When true, commit the plan files you changed, by path, from the plan directory: `git add -- <paths>` then `git commit -m <message> -- <paths>`. Never `git add -A` or `git commit -a`: the rest of that tree is not yours. Another agent may be committing in the same repository, so on an `index.lock` error wait a few seconds and retry.
+- When true, commit the plan files you changed, by path, from the plan directory: `git add -- <paths>` then `git commit -F - -- <paths>`. A commit of fixes takes its message per `~/.claude/skills/common/flow-step.md` § Commit message for fixes, with the prefix your instructions name. Never `git add -A` or `git commit -a`: the rest of that tree is not yours. Another agent may be committing in the same repository, so on an `index.lock` error wait a few seconds and retry.
 - `shaBefore` and `shaAfter` are `git log -1 --format=%h -- <the files you own>`, read before you change anything and after your last commit. `HEAD` itself moves under other agents' commits, so it proves nothing about yours. Both are empty for a file never committed.
