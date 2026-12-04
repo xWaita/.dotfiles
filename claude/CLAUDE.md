@@ -27,11 +27,18 @@ The evaluation (Step 1) is WORTHLESS unless you ACTIVATE (Step 2) the skills.
 
 ## Documentation
 
-- Optional documentation — comments, docstring bodies, prose about code — earns its place only by stopping a future editor from breaking something: a contract, invariant, gotcha, tuning range, or methodology. Judge that from the editor, not from yourself fresh out of the investigation that prompted the code. Never restate the code or the reasoning that produced it.
-- At most 3 lines beyond the one-line docstring, and 3 per comment, each stated as tersely as the fact allows. Over budget means cut, not relocate. Document-scale material such as methodology sits at module or constant level, which the budget does not cap.
+- Default to no comment and no docstring body. Carry a fact in a name, a type, an assertion or a test first; write prose only for what those cannot hold.
+- A comment or docstring body earns its place only by stopping a future editor from breaking something: an invariant, a contract the signature cannot show, a tuning range, or methodology. Judge that as an editor who reads only the code, not as yourself fresh out of the investigation that prompted it.
+- Never write:
+  - what the code does, or what its name, signature or types already say;
+  - how the code came to be: the investigation, the alternatives rejected, what it replaced, the bug it fixes. The commit message holds that;
+  - step labels, section banners or commented-out code;
+  - a docstring or an arrange/act/assert comment in a test: the test's name states the case.
+- Budget: a comment is one line, up to 3 when one fact needs them. A docstring is its one-line summary plus at most 2 lines. Over budget means cut, not relocate.
+- Methodology is the exception: it sits at module or constant level in at most 10 lines, and anything longer goes in a doc file in the repo.
 - State a fact once, at the mechanism it constrains: the same rationale at the constant, the function and the call site is three copies to keep in sync.
-- Generic documentation — commit messages, PR descriptions, summaries — is very concise: what changed, plus the why when it isn't evident from the change. The incident and the alternatives rejected belong here if anywhere.
-- Don't remove an existing comment unless it is stale.
+- In a function or block you edit, delete or tighten the comments that break these rules. Leave the comments in code you do not edit, unless they are stale.
+- A commit message is a subject line, plus a body of at most 3 lines when the why isn't evident from the change. A PR description or a summary is at most 5 bullets of what changed and why.
 
 ## Code
 

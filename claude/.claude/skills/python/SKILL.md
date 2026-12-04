@@ -1,6 +1,6 @@
 ---
 name: python
-description: Opinionated idiomatic Python (3.12+) — data access, dataclasses and typing syntax, exceptions, Google-style docstrings, logging, module layout, uv/ruff workflow. Trigger on any edit to `.py`, `pyproject.toml`, or `uv.lock`, on "python", "uv", "ruff", "pyproject", "dataclass", "pydantic", "type hint", "docstring", "mypy", "pyright", and when reviewing Python code.
+description: Opinionated idiomatic Python (3.12+) — data access, dataclasses and typing syntax, exceptions, docstrings, logging, module layout, uv/ruff workflow. Trigger on any edit to `.py`, `pyproject.toml`, or `uv.lock`, on "python", "uv", "ruff", "pyproject", "dataclass", "pydantic", "type hint", "docstring", "mypy", "pyright", and when reviewing Python code.
 ---
 
 # Python
@@ -29,10 +29,11 @@ Target Python 3.12+ unless `pyproject.toml` pins lower.
 - `except` has three legitimate purposes: recover, translate to a domain error at a boundary (`raise DomainError(...) from e`), or add context. Never log-and-reraise, never catch to return `None`; let it propagate.
 - One base exception per package, subclasses only for cases callers branch on.
 
-## Docstrings (Google style)
+## Docstrings
 
-- Every public function, class, and module gets a one-line docstring.
-- Skip `Attributes` when they are obvious. When field semantics are non-obvious, document all fields, briefly. No Args/Returns that paraphrase the signature.
+- Every public function, class, and module gets a one-line docstring: one imperative sentence that adds what the name and signature do not, such as a unit, a side effect or a failure mode.
+- Private names get one only when it passes the documentation rules in `CLAUDE.md`. Tests get none.
+- No `Args`, `Returns`, `Raises` or `Attributes` sections. A constraint that a type cannot express goes in the body as a sentence; a non-obvious field gets a one-line comment at the field.
 
 ## Logging
 

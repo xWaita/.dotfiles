@@ -2,7 +2,7 @@
 
 > Self-describing: fold future learnings into this file directly — never into Claude memory (memory does not transfer between machines). Keep it generic, concise, well-structured.
 
-Tighten plan documents in place against the plan conventions. Followed by `/ralph compact`, by `review-flow`'s compact step on a plan target, and by each `refine progress` round on its block file.
+Tighten plan documents in place against the plan conventions. Followed by `/ralph compact`, by `review-flow`'s tidy step on a plan target, and by each `refine progress` round on its block file.
 
 The target is the plan files the caller names: a plan directory's `PRD.md`, `PROGRESS.md` and `blocks/`, one of those files, or a single plan file.
 

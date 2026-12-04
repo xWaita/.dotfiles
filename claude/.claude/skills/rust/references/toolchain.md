@@ -21,6 +21,7 @@ missing_docs = "warn"        # libraries only
 pedantic = { level = "warn", priority = -1 }
 module_name_repetitions = "allow"
 must_use_candidate = "allow"
+missing_errors_doc = "allow"
 unwrap_used = "warn"          # libraries; binaries usually leave it off
 ```
 
@@ -34,7 +35,7 @@ unwrap_used = "warn"          # libraries; binaries usually leave it off
 ## Clippy policy
 
 - `cargo clippy --all-targets --all-features -- -D warnings` is the bar; `pedantic` on, with a short allow list in `[lints]` for the noisy ones the project rejects.
-- High-value lints beyond default: `await_holding_lock`, `large_enum_variant`, `result_large_err`, `needless_pass_by_value`, `redundant_clone`, `missing_errors_doc`, `missing_panics_doc`, `cast_possible_truncation`, `cast_sign_loss`, `undocumented_unsafe_blocks`.
+- High-value lints beyond default: `await_holding_lock`, `large_enum_variant`, `result_large_err`, `needless_pass_by_value`, `redundant_clone`, `missing_panics_doc`, `cast_possible_truncation`, `cast_sign_loss`, `undocumented_unsafe_blocks`.
 
 ## Std over crates
 

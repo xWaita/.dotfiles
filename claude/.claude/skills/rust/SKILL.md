@@ -32,8 +32,6 @@ Target the current stable edition (2024) unless `Cargo.toml` pins another. Refer
 
 - Libraries: one `thiserror` enum per module or crate, `#[from]`/`#[source]` for the chain, `#[non_exhaustive]`. Binaries: `anyhow`, `fn main() -> anyhow::Result<()>`, `.context("what was being attempted")` at every `?` that crosses a meaningful boundary.
 - `unwrap`/`expect` only when infallible by construction. Write `expect("<the invariant>")` as the assumption that holds, e.g. `expect("regex is a valid literal")`, not as a failure description.
-- Document `# Errors` and `# Panics` on any public fn that can do either.
-
 ## Unsafe
 
 - Crates without unsafe get `#![forbid(unsafe_code)]`. Crates with it run `cargo +nightly miri test`.
@@ -43,8 +41,10 @@ Target the current stable edition (2024) unless `Cargo.toml` pins another. Refer
 - Binaries: logic in `lib.rs`, `main.rs` only parses args and calls it, so tests reach everything.
 - Modules: `foo.rs` alongside `foo/` for children, not `foo/mod.rs`.
 - `pub(crate)` by default; a `pub` item is an API commitment. Re-export the public surface from `lib.rs`.
-- `//!` crate-level doc with the one-paragraph purpose; `///` on every public item, linking types with intra-doc links (`` [`Type`] ``). Libraries set `#![warn(missing_docs)]`.
-- Doc examples on public entry points and core types, not every fn.
+- `//!` crate-level doc with the one-paragraph purpose. Libraries set `#![warn(missing_docs)]`.
+- `///` on every public item: one line that adds what the name and signature do not, with types as intra-doc links (`` [`Type`] ``).
+- `# Panics` on any public fn that can panic, and `# Safety` on every `unsafe fn`: neither shows in the signature. `# Errors` only when the conditions are not evident from the error type. Each section is one line and sits outside the `CLAUDE.md` docstring budget.
+- Doc examples only on the entry points of a library crate published for others; elsewhere a test covers the usage.
 - Logging via `tracing` with structured fields, never `println!`/`eprintln!` in libraries.
 
 ## Workflow

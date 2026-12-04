@@ -66,7 +66,7 @@ The request is free text. Its first words usually name the verb; otherwise route
 |---|---|
 | `new <description>` | Write a `PRD.md` for the change |
 | `change <what>` | Edit the PRD's design, or blocks and tasks, by hand |
-| `refine plan` | Review loop over the plan: refactor → perf → compact → correctness, until converged |
+| `refine plan` | Review loop over the plan: refactor → perf → correctness → tidy (compaction), until converged |
 | `create progress` | Cut the PRD into blocks and draft each block's checklist |
 | `refine progress` | Check the cut and review, fix and compact every block's checklist, until converged |
 | `run` | Implement: one workflow per runnable block, landing each as it finishes |
