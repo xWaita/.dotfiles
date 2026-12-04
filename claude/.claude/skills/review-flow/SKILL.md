@@ -1,6 +1,6 @@
 ---
 name: review-flow
-description: Run a refactor → perf → idioms → correctness → tidy review loop as a dynamic workflow over code (a branch, PR/MR, commit range or paths) or a plan (a ralph plan directory or plan files). Each round, separate agents apply /refactor-review --fix, apply /perf-review --fix, fix breaches of the language skills on code, run /code-review high on code or the /ralph review lens on a plan and fix every real finding, then tidy — vet tests and comments against their guidelines on code, compact a plan as /ralph compact does — each committing its own work, until the correctness review turns up no fresh Medium-or-higher finding. Attended: watch it in /workflows. Manual only; run it with /review-flow from inside the repo, optionally naming the target and --rounds N.
+description: Run a refactor → perf → idioms → correctness → tidy review loop as a dynamic workflow over code (a branch, PR/MR, commit range or paths) or a plan (a ralph plan directory or plan files). Each round, separate agents apply a design (refactor) lens, apply an efficiency (perf) lens, fix breaches of the language skills on code, run /code-review high on code or the /ralph review lens on a plan and fix every real finding, then tidy — vet tests and comments against their guidelines on code, compact a plan as /ralph compact does — each committing its own work, until the correctness review turns up no fresh Medium-or-higher finding. Attended: watch it in /workflows. Manual only; run it with /review-flow from inside the repo, optionally naming the target and --rounds N.
 argument-hint: "[branch | PR/MR number | commit range | paths | plan dir | free-form description] [--rounds N]"
 disable-model-invocation: true
 ---
@@ -11,7 +11,7 @@ disable-model-invocation: true
 
 Arguments: $ARGUMENTS
 
-Invoking this skill is the user's request to commit: each round's refactor, perf, idioms, review and tidy steps are one commit each. The exception is an unversioned plan, which is edited in place and never committed.
+Invoking this skill is the user's request to commit: each round's refactor, perf, idioms, review and tidy steps are one commit each. The exception is an unversioned plan (§ 1), which is never committed.
 
 ## 1. Resolve a stable target
 
@@ -20,7 +20,9 @@ Every step takes the same explicit `target`, and it must still mean the same cod
 - A branch: itself; it must be checked out in `repoDir`.
 - A commit range ("last commit", "since X"): `<base-sha>..HEAD`, with the base pinned to a full sha now — `HEAD~1` would drift as the loop commits. The end stays `HEAD`, so the loop's own commits fall inside the range.
 - A PR number (`gh pr view <n> --json headRefName`) or MR number (`glab mr view <n>`): its head branch, which must be checked out. Never pass the number on: code-review on a PR reviews the remote diff, which never sees this loop's unpushed commits.
-- Paths: as given. A plan is a paths target: a ralph plan directory (`PRD.md`, plus `PROGRESS.md` and `blocks/` when they exist; see `ralph/references/layout.md`), or the plan files themselves. A plan inside a git work tree is versioned and its edits are committed. A plan outside one, such as `~/.claude/ralph/<plan>/`, is unversioned: `versioned` is false, and its edits are made in place with no commits.
+- Paths: as given. A plan is a paths target: a ralph plan directory (`PRD.md`, plus `PROGRESS.md` and `blocks/` when they exist; see `ralph/references/layout.md`), or the plan files themselves.
+  - Inside a git work tree, a plan is versioned and its edits are committed.
+  - Outside one, such as `~/.claude/ralph/<plan>/`, a plan is unversioned: its edits are made in place with no commits.
 - No target: the current branch. If that is the default branch, ask for a branch or paths and stop — "the uncommitted diff" is empty after the first commit.
 
 `repoDir` is where the target lives and where the loop commits:
@@ -32,8 +34,6 @@ Every step takes the same explicit `target`, and it must still mean the same cod
 
 `repoDir` need not be the session's working directory: resolve the target there, and give every git command `-C <repoDir>`.
 
-`--rounds N` caps rounds, default 100.
-
 ## 2. Preconditions
 
 Stop and tell the user when any fails:
@@ -44,7 +44,7 @@ Stop and tell the user when any fails:
 
 ## 3. Run the loop
 
-Workflow rejects a `scriptPath` outside the working directory, so read `scripts/review-flow.js` from this skill's directory and pass its text as `script`, with `args`:
+Read `scripts/review-flow.js` from this skill's directory and pass its text as `script`, because Workflow rejects a `scriptPath` outside the working directory. Pass these `args`:
 
 ```json
 {"target": "<resolved target>", "repoDir": "<absolute repoDir>", "plan": false, "versioned": true, "languages": ["python"], "maxRounds": 100}
@@ -53,24 +53,32 @@ Workflow rejects a `scriptPath` outside the working directory, so read `scripts/
 - `plan` is true when the target is plan files or a plan directory.
 - `versioned` is false only for an unversioned plan.
 - `languages` lists the language skills whose files the target adds or changes: `python` for `.py` and `pyproject.toml`, `rust` for `.rs` and `Cargo.toml`. Read the files from `git -C <repoDir> diff --name-only` over the target, or from the paths. It is empty on a plan and when no file matches.
+- `maxRounds` is `--rounds N`, default 100.
+
+### Each round
 
 Each round runs these steps in order, each a fresh agent committing its own work, so no agent grades its own diff:
 
-- **Refactor**: applies the `/refactor-review` lens.
-- **Perf**: applies the `/perf-review` lens.
-- **Idioms**: vets the target's code against the language skills in `languages`, and is skipped when `languages` is empty. After round 1 it vets only the commits since its last run, and is skipped when there are none.
-- **Review**: the plan correctness lens, `ralph/references/review.md`, on a plan; `/code-review high` on anything else. It fixes every real finding and reports whether the loop continues.
-- **Tidy**: cleanup after the review, so that it also covers what the review's fixes wrote.
+- **Refactor** applies the design lens: necessity, structure, reuse and simplification.
+- **Perf** applies the efficiency lens: compute, memory, storage and I/O, judged against the workload.
+- **Idioms** vets the target's code against the language skills in `languages`, and after round 1 only the commits since its last run. It is skipped when `languages` is empty or there are no such commits.
+- **Review** runs the correctness lens: `ralph/references/review.md` on a plan, `/code-review high` on anything else. It fixes every real finding and reports whether the loop continues.
+- **Tidy** cleans up after the review, so that it also covers what the review's fixes wrote. It changes no behavior, because no step reviews the final round's tidy commit.
   - On code, it vets the target's tests against the `testing` skill, and its comments and documentation against the documentation rules of the `CLAUDE.md` files in force.
   - On a plan, it compacts the plan files per `ralph/references/compact.md`, because every fix leaves text beside what it replaced and an uncompacted plan bloats round over round.
   - Round 1 tidies the whole target. A later round tidies only what it changed, and not at all when it changed nothing.
-  - It changes no behavior, because a review can miss its commit: a refactor, perf or idioms commit is reviewed in its own round, a tidy commit in the next, and the final round's tidy commit by no step.
 
-Refactor, perf and idioms each apply their lens's real Medium+ findings and easy-win Lows, and commit nothing when there is nothing real. Expect refactor and perf to go quiet well before the review does. They still run every round, because one round's correctness fixes can need refactoring or tuning in the next.
+Refactor, perf and idioms each apply their lens's real findings at or above the floor (Medium+, plus easy-win Lows), and commit nothing when there is nothing real. Expect refactor and perf to go quiet well before the review does. They still run every round, because one round's correctness fixes can need refactoring or tuning in the next.
 
-Each step's instructions are `references/<step>.md` (`refactor`, `perf`, `idioms`, `review`, `tidy`), all built on `references/round.md`; edit those to change agent behavior. The script only sequences the agents, keeps the ledgers of review findings and applied refactors, perf changes and idiom fixes, and checks what they report.
+The stop signal is the review's: a round ends the loop, after its tidy, when its review fixed no fresh Medium-or-higher finding. Stopping at "no findings" would never converge, because the review samples a new batch every run and each round's fixes are new code. The Medium+ count does fall round over round.
 
-The stop signal is the review's: a round ends the loop, after its tidy, when its review fixed no fresh Medium-or-higher finding. "Until no findings" would never converge — the review samples a new batch every run and each round's fixes are new code — while the Medium+ count falls round over round.
+### The step instructions
+
+Each step's instructions live under `references/`; edit those to change agent behavior:
+
+- `round.md` is read by every step, and `lens.md` by the refactor, perf and idioms steps, whose procedure it holds.
+- Each step owns a folder (`refactor/`, `perf/`, `idioms/`, `review/`, `tidy/`). Its `step.md` is always read. `code.md` or `plan.md`, in the folders that have them, is read for that kind of target. `step.md` cites any other file in its folder.
+- The script gives each agent its reading list, so a reference file never tells an agent to read a shared file first. Beyond that it only sequences the agents, keeps the ledgers of review findings and applied refactors, perf changes and idiom fixes, and checks what they report.
 
 ## 4. On return
 
@@ -82,7 +90,7 @@ The run returns `{stopReason, rounds, intentQuestions, flagged}`; every round in
 
 Then list, deduplicated, what the loop left for the user to choose from:
 
-- The intent questions from every step: capabilities, design choices, migration costs and tradeoffs.
+- The intent questions from every step (`intentQuestions`): capabilities, design choices, migration costs and tradeoffs.
 - The refactor, perf and idioms findings left below the floor (`rounds[].belowFloor`), which the loop did not apply.
 - What the tidy step `flagged`: on code, a defect that a test it wrote exposed and it left unfixed; on a plan, a passage it kept rather than risk losing a fact.
 

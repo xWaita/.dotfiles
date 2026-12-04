@@ -2,7 +2,7 @@
 
 > Self-describing: fold future learnings into this file directly — never into Claude memory (memory does not transfer between machines). Keep it generic, concise, well-structured.
 
-Read while building the inventory. Each line is a decision to find in the target, explicit or defaulted, and judge against the workload. No line is a verdict. Look up the actual default in the installed version before judging it.
+Each line is a decision to find in the target, explicit or defaulted, and judge against the workload. No line is a verdict.
 
 ## In-process compute
 

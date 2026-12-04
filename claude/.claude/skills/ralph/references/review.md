@@ -4,7 +4,7 @@
 
 The correctness lens for a plan: holes, bugs and false premises in the design it proposes, and whether its blocks and checklists can actually be executed into its spec. Followed by `/ralph review` and by `review-flow`'s review step on a plan target.
 
-`code-review` aimed at a design instead of a diff. The design is still free to change, so the findings worth reporting are the ones that would otherwise be discovered only once the code exists and the shape is expensive to move. Whether a construct should exist, and how it is shaped, belongs to `/refactor-review`. What it costs to run belongs to `/perf-review`. Report either here only when it falls out of a defect.
+`code-review` aimed at a design instead of a diff. The design is still free to change, so the findings worth reporting are the ones that would otherwise be discovered only once the code exists and the shape is expensive to move. Whether a construct should exist, and how it is shaped, belongs to `review-flow`'s refactor step. What it costs to run belongs to its perf step. Report either here only when it falls out of a defect.
 
 ## Scope
 
