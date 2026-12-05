@@ -9,7 +9,6 @@ The agents write `SPEC.md`, `PROGRESS.md` and the block files as `references/lay
 ## 1. Resolve
 
 - The plan directory comes from `SKILL.md` § Plan resolution. `SPEC.md` must sit directly inside it; when it does not, name the path you looked for and stop.
-- A pre-block `PROGRESS.md` is converted first, per `references/layout.md` § Other shapes.
 - `versioned` is whether `git -C <plan dir> rev-parse --is-inside-work-tree` succeeds. When it does, `git check-ignore -q <plan dir>` must fail (not ignored), or nothing could be committed: say so and stop.
 - Which verb:
   - `create progress`: when `PROGRESS.md` already exists, say so, point at `refine progress` and stop. Otherwise run the loop with `cutOnly` true: it cuts the plan into blocks, checks the new index and stops, so the user can edit the structure by hand before refining it.

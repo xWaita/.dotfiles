@@ -6,25 +6,26 @@ When a plan is cut into blocks, how blocks depend on and agree with each other, 
 
 ## Cutting
 
-A block buys isolation: its own worktrees and branch, so it runs while other blocks run. It costs worktrees, a block review, a merge and a `check` run on the tip it lands on: its **overhead**, counted as 3 tasks.
+A block buys two things: isolation, since its own worktrees and branch let it run while other blocks run, and a review of its own diff alone (§ Landing), which finds more than a review of a larger diff. It costs worktrees, a block review, a merge and a `check` run on the tip it lands on: its **overhead**, counted as 3 tasks.
 
 Judge a cut as a schedule, never one block at a time. A block's weight is its unticked tasks plus its overhead; a block with no unticked task weighs nothing. A block's **wait** is the heaviest chain of blocks it depends on, and the **critical path** is the heaviest chain in the diagram: the plan cannot finish sooner than that. `python3 ~/.claude/skills/ralph/scripts/plan.py schedule <plan dir>` prints all three.
 
-- Default to one block. Cut a second only when it can proceed independently of the first.
-- A cut is judged by the critical path alone. A shorter wait for a block off the critical path finishes nothing sooner, and each block a cut adds costs its overhead and the pins its edges need (§ Interfaces). Work that is merely a different topic stays in one block, where task order already sequences it.
+- Default to one block. Cut a second only when it can proceed independently of the first, or when one block would pass the cap.
+- **Cap.** A block holds at most about 12 tasks, so that one review covers its diff. Split a heavier block even off the critical path, into parts that each pass the repo's `check` when landed; one part may depend on another.
+- Below the cap, a cut is judged by the critical path alone. A shorter wait for a block off the critical path finishes nothing sooner, and each block a cut adds costs its overhead and the pins its edges need (§ Interfaces). Work that is merely a different topic stays in one block, where task order already sequences it.
 - Split the heaviest block on the critical path first, where it holds independent halves each large enough to run alone: several tasks, never one or two.
 - Narrow an edge on the critical path before accepting the wait it sets:
   - when the tasks that produce what the dependent uses are a small part of the dependency, cut them into their own block, which both build on;
   - when the tasks that use it are a small part of the dependent, cut them into their own block, which runs after both.
 
   Such a block may hold one or two tasks: what counts is that it shortens the critical path by several.
-- A thin block is merged into a neighbour unless the merge lengthens the critical path: merging saves a block's overhead and the pins of an edge.
+- A thin block is merged into a neighbour unless the merge lengthens the critical path or takes the neighbour past the cap: merging saves a block's overhead and the pins of an edge.
 - Under `parallel: 1` blocks run one at a time and no cut shortens the schedule.
 - A repository boundary is a common cut, not a required one. A change tightly coupled across two repos is one block spanning both, with one worktree per repo.
 - Two blocks so coupled that one cannot be reviewed or proven without the other's unmerged code are one block.
 - A cut is re-judged whenever block weights move, not only when it is first made. A re-cut costs a full review of every block it touches, so its bar is higher:
-  - a split must shorten the critical path by several tasks, never one or two;
-  - a merge or a removal must not lengthen it.
+  - a split must shorten the critical path by several tasks, never one or two, or bring a block under the cap;
+  - a merge or a removal must not lengthen the critical path, and a merge must not pass the cap.
 
   While the weights stand still, no re-cut therefore undoes another.
 - Only a `todo` block holding no ticked task is split, merged or removed: a ticked task's code already sits on that block's branch.
@@ -38,7 +39,7 @@ Judge a cut as a schedule, never one block at a time. A block's weight is its un
 - **Shared files.** A shared file is one to which two blocks with no path between them each only add entries of their own, independent of the other's: a registry, a route table, an export list, a manifest's dependencies.
   - `PROGRESS.md`'s `## Rules` names each shared file and the blocks that share it, so every task adds its entries and changes no other line.
   - The block that lands second merges the first's entries in (§ Landing).
-- An edge between blocks in different repos means the dependent needs code that is unmerged in another repo. The dependent block's `## Rules` must say how it sees that code (for example a path dependency on the dependency's worktree). When there is no way, the plan sets `blocking`.
+- An edge between blocks in different repos means the dependent needs code that is unmerged in another repo. The dependent block's `## Rules` must say how it sees that code (for example a path dependency on the dependency's worktree). When there is no way, the two blocks are one block spanning both repos (§ Cutting).
 
 ## Interfaces
 
@@ -60,10 +61,3 @@ A **deliverable** is a branch that becomes one MR/PR. Each repo the plan changes
 - A merge conflict means two unordered blocks wrote the same file, or a block review changed a file that a block running at the same time also writes. The block being landed takes the `{plan}` tip into its own branch, where its agents resolve the conflict as one more task, and then lands again (`references/run/orchestrate.md` § 5). A conflict in a file that `## Rules` does not name as shared and no block review changed is a defect in the cut, and the run reports it.
 - Whenever a block has landed, the repo's `check` (`references/layout.md` § PROGRESS.md) runs on the `{plan}` tip, before any dependent forks from it. Disjoint files keep two blocks from conflicting, not from breaking each other.
 - A repo's deliverable is complete when every block with a worktree in that repo is done. Final review and the MR happen then, once per repo, over the whole change.
-
-## Blocking
-
-`blocking: true` makes a dependency a start condition: a block starts only once the deliverables it depends on are merged into `base`. It is for plans whose blocks must not build on unmerged code. Independent blocks keep running, and a run ends when everything left waits on a merge.
-
-- An edge `a --> b` is gated only when a changes a repo that b has no worktree in. Otherwise b already forks from a `{plan}` tip holding a's work, in a deliverable both blocks share.
-- A gated block waits on a whole repo's deliverable, which needs every block in that repo done. When one of those blocks in turn depends on the waiting block, nothing can ever start. A run refuses such a plan and says to drop `blocking` or cut the plan in two.

@@ -18,13 +18,13 @@ The main session's instructions for `/ralph run`: start one block workflow per r
 
 ## 1. Resolve
 
-- The plan directory comes from `SKILL.md` § Plan resolution. With `SPEC.md` but no `PROGRESS.md`, point at `/ralph create progress` and stop. Never create, move or archive a plan directory here; a finished plan stays put and a rerun against it is a no-op. Convert a pre-block `PROGRESS.md` first, per `references/layout.md` § Other shapes.
+- The plan directory comes from `SKILL.md` § Plan resolution. With `SPEC.md` but no `PROGRESS.md`, point at `/ralph create progress` and stop. Never create, move or archive a plan directory here; a finished plan stays put and a rerun against it is a no-op.
 - Read `references/layout.md` and `references/blocks.md`, then `PROGRESS.md`. Read nothing else yourself — not the spec, not the code, not the block files beyond what a step below names. The agents read those in their own contexts.
 - Settings are `PROGRESS.md`'s frontmatter, with `layout.md`'s defaults for absent keys. The request may add, in prose:
   - **Which blocks** to run. Default: every block.
   - **A one-off override** of a frontmatter key ("sequentially", "skip the MR this time", "review every task", "skip the block reviews"). It applies to this run only; never write it back.
   - **A limit** ("stop after two tasks"): `maxTasks` for each block workflow. Default 100, a backstop against a checklist that never empties, not a target.
-- State the resolved settings in one line before starting anything, so a misread request is visible: the blocks, the parallel cap, `blocking`, task review, block review, final review, MR, task limit.
+- State the resolved settings in one line before starting anything, so a misread request is visible: the blocks, the parallel cap, task review, block review, final review, MR, task limit.
 
 ## 2. Validate
 
@@ -33,7 +33,6 @@ Refuse the run, naming the row, when:
 - the diagram has a cycle, or names a block with no row in `## Blocks`;
 - a block has no `## Worktrees` row or no file under `blocks/`;
 - a `## Worktrees` row names a repo with no `## Repos` row, or a `## Repos` row lacks its `branch` or `worktree`, or its path is not a git repository, or its `base` is not a branch there;
-- `blocking` is set and the plan deadlocks per `blocks.md` § Blocking: say to drop `blocking` or cut the plan in two;
 - a block would land unreviewed: `task-review` is false, and so is `block-review` in a plan of several blocks, or `final-review` in a one-block plan;
 - a block named in the request depends on a block that is neither done nor selected;
 - `python3 scripts/plan.py citations <plan dir>`, run from this skill's directory, prints a citation the spec no longer resolves: say that `/ralph refine progress` repairs them.
@@ -56,7 +55,7 @@ Stop and tell the user when any fails:
 
 Repeat until nothing is runnable and no block workflow or block review is live.
 
-1. A block is **runnable** when it is selected, its status is `todo` or it is `running` with neither its workflow nor its block review live in this session, and every block it depends on is satisfied. A dependency is satisfied when it is `done` or `merged`; where `blocking` gates the edge (`blocks.md` § Blocking), only when it is `merged`.
+1. A block is **runnable** when it is selected, its status is `todo` or it is `running` with neither its workflow nor its block review live in this session, and every block it depends on is satisfied. A dependency is satisfied when it is `done` or `merged`.
 2. Start runnable blocks until `parallel` are live (0 means no cap). For each:
    - Create its missing branches and worktrees per `blocks.md` § Landing. Resolve `~` to absolute paths.
      ```
@@ -135,7 +134,7 @@ When the § 4 loop ends, report:
 - per block: its status, the workflow's stop reason, the block review's stop reason with what it left for the user, and one line per task (id, title, short shas, and findings fixed of found when the task was reviewed);
 - each landing conflict: the block, the files, and which of them `PROGRESS.md`'s `## Rules` does not name as shared (`blocks.md` § Landing);
 - per deliverable: branch, worktree, the `check` result, final-review stop reason with what it left for the user, and the MR/PR link;
-- what waits, and on what: a block behind an incomplete dependency, or behind a merge under `blocking`. After the user merges, `/ralph run` continues;
+- what waits: each block behind an incomplete dependency, and that dependency;
 - the landed blocks' worktrees and branches, which are left in place. Removing them is the user's call.
 
 When every block is `done` or `merged`, check whether the plan's or the repos' docs (a `CLAUDE.md` beside the plan or at a repo root) call for archiving a finished plan. If they do, name that step in the report: it falls to this session, not to the loop.

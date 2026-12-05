@@ -1,6 +1,6 @@
 ---
 name: ralph
-description: Plan and run development as ralph loops — a SPEC.md spec, a PROGRESS.md index of blocks forming a dependency DAG, and one task checklist per block under blocks/, each block implemented in its own worktrees by fresh-context agents and reviewed before it lands; plus an optional PRD.md that summarises the plan for stakeholders. Holds the plan conventions (the spec/implementation split, cutting blocks, task decomposition and sizing) and the workflows that refine and run a plan. Trigger when working with SPEC.md, PRD.md, PROGRESS.md, a blocks/ checklist, a plan under ~/.claude/ralph/ or ~/.claude/plans/, "ralph", or when planning or scoping an AI-agent project. Run /ralph followed by create spec, change, refine spec, create progress, refine progress, create prd, update prd, run, status, review or compact, in free text.
+description: Plan and run development as ralph loops — a SPEC.md spec, a PROGRESS.md index of blocks forming a dependency DAG, and one task checklist per block under blocks/, each block implemented in its own worktrees by fresh-context agents and reviewed before it lands; plus an optional PRD.md that summarises the plan for stakeholders. Holds the plan conventions (the spec/implementation split, cutting blocks, task decomposition and sizing) and the workflows that refine and run a plan. Trigger when working with SPEC.md, PRD.md, PROGRESS.md, a blocks/ checklist, a plan under ~/.claude/ralph/, "ralph", or when planning or scoping an AI-agent project. Run /ralph followed by create spec, change, refine spec, create progress, refine progress, create prd, update prd, run, status, review or compact, in free text.
 argument-hint: "[create spec | change | refine spec | create progress | refine progress | create prd | update prd | run | status | review | compact] [plan] [details]"
 ---
 
@@ -27,7 +27,7 @@ A verb below acts only when the user typed `/ralph …` or asked for that verb i
 - **Plans are ephemeral.** Durable knowledge moves into code, CLAUDE.md and skills; nothing durable cites a plan directory.
 - **One task is one context and one commit.** Its size is bounded below by the cold start and by what its proof can judge, and above by fitting the work in one window.
 - **Proof before tick.** Each task names a command that fails before it and passes after. Each repo names a `check`, its whole test suite, which must pass on every tip that blocks fork from or that is published.
-- **Blocks exist for isolation, not organisation.** A block earns its worktrees by shortening the schedule, and a cut is judged as a schedule, never one block at a time.
+- **Blocks exist for isolation and a scoped review, not organisation.** A block earns its worktrees by shortening the schedule or by keeping its review to a diff one review can cover, and a cut is judged as a schedule, never one block at a time.
 - **One loop shape for every size.** A small adhoc change is one block of a few tasks; a programme is many blocks. Scale by composing blocks, never by adding workflow variants. Below one task, skip ralph and make the change inline.
 - **No agent grades its own work.** Code and plans are both reviewed by an agent that did not write them, and every block is reviewed before it lands.
 - **Review points are fixed by the workflow, not chosen in the moment.** That is what makes unattended commits acceptable at any task size.
@@ -44,7 +44,7 @@ Read the reference a piece of work needs before doing it; never work from memory
 | `references/layout.md` | the plan directory, the `PROGRESS.md` and block file formats, write ownership, Log rules | touching any plan file |
 | `references/spec.md` | what a spec holds and owns, design philosophy | writing, changing or reviewing a spec |
 | `references/prd.md` | what a stakeholder PRD holds, its shape and its diagrams | creating or updating a PRD |
-| `references/blocks.md` | cutting blocks as a schedule, edges, disjoint and shared files, interfaces between blocks, how branches fork and land, `blocking` | cutting or checking blocks; before a run |
+| `references/blocks.md` | cutting blocks as a schedule, edges, disjoint and shared files, interfaces between blocks, how branches fork and land | cutting or checking blocks; before a run |
 | `references/tasks.md` | what a task cites and what it pins, task sizing, split and merge | writing, reviewing or implementing a checklist |
 
 Review points, each by an agent that did not write the work:
@@ -126,10 +126,9 @@ Read `references/run/orchestrate.md` and follow it.
 
 ### status
 
-Read `PROGRESS.md` and run `python3 scripts/plan.py schedule <plan dir>` from this skill's directory. Show the blocks table with each block's ticked and unticked task counts, the dependency diagram, the critical path, which blocks are runnable now, and what each other block waits on (a dependency, or a merge under `blocking`). Change nothing.
+Read `PROGRESS.md` and run `python3 scripts/plan.py schedule <plan dir>` from this skill's directory. Show the blocks table with each block's ticked and unticked task counts, the dependency diagram, the critical path, which blocks are runnable now, and the dependency each other block waits on. Change nothing.
 
 ### review, compact
 
 - `review`: read `references/review.md` and follow it on the plan. It reports and edits nothing.
 - `compact`: read `references/compact.md` and follow it on the plan. It edits in place and commits nothing.
-- Both also take a single plan file under `~/.claude/plans/`.

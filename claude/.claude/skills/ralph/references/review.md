@@ -8,12 +8,12 @@ The correctness lens for a plan: holes, bugs and false premises in the design it
 
 ## Scope
 
-Review the plan as one design: `SPEC.md`, `PROGRESS.md` and every file under `blocks/`, or the single plan file. A design splits across spec, block cut and checklists, and its contradictions live in the seams between them. A finished block (`layout.md`) is history: read it for what later blocks build on, and never report where it differs from the spec.
+Review the plan as one design: `SPEC.md`, `PROGRESS.md` and every file under `blocks/`. A design splits across spec, block cut and checklists, and its contradictions live in the seams between them. A finished block (`layout.md`) is history: read it for what later blocks build on, and never report where it differs from the spec.
 
 - When the target is a plan's `SPEC.md` alone, as under `/ralph refine spec`, hunt the design only, and leave plan mechanics to `/ralph review` and `/ralph refine progress`. Read `PROGRESS.md` and the block files for what they build; never report on or edit them, apart from the citations a spec edit must repoint (`spec.md`).
 - A plan's `PRD.md` is never in scope (`layout.md`).
 
-Read `spec.md`, `tasks.md`, `blocks.md` and `layout.md` beside this file for the conventions the plan is judged against. A single-file plan is judged against `spec.md` and `tasks.md` only.
+Read `spec.md`, `tasks.md`, `blocks.md` and `layout.md` beside this file for the conventions the plan is judged against.
 
 ## Read the code first
 

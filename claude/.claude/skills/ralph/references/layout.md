@@ -12,7 +12,6 @@ The files of a ralph plan, their formats and who may write each. Read by every a
 - blocks/<name>.md
 - Write ownership
 - Log
-- Other shapes
 
 ## Plan directory
 
@@ -41,7 +40,6 @@ A plan is **versioned** when `git -C <plan dir> rev-parse --is-inside-work-tree`
 
 ````markdown
 ---
-blocking: false     # true: a block starts only when the deliverables it depends on are merged into base
 parallel: 0         # max concurrent blocks; 0 = no cap, 1 = sequential
 task-review: false  # code-review of every task before its commit
 block-review: true  # review-flow over each block before it lands
@@ -86,7 +84,7 @@ graph TD
 - `api:src/routes.py` is shared by payments and cart: each adds its own routes and changes no other line.
 ````
 
-- **Frontmatter**: the only home of a plan's settings. Every key is optional and defaults to the value shown. `references/blocks.md` defines `blocking` and how blocks land.
+- **Frontmatter**: the only home of a plan's settings. Every key is optional and defaults to the value shown. `references/blocks.md` says how blocks land.
 - **Repos**: one row per repository the plan changes.
   - `repo`: the short name that blocks and task paths use.
   - `base`: the branch deliverables merge into. It differs per repo.
@@ -182,8 +180,3 @@ Keep:
 - Cross-task constraints surfaced mid-implementation (e.g. "T7 must repoint the notebooks importing `stats.utils.plot` to `plotting.*`").
 - Decisions that diverge from the spec or override its mapping table. State what was built instead, so the main session can fold it into the spec.
 - A `(provisional)` pin that was built: the spec does not state that fact yet, so the main session folds it in.
-
-## Other shapes
-
-- **Pre-block plan**: a `PROGRESS.md` holding a task checklist, with no `blocks/` beside it. Convert it before any other work: move the checklist, its shared rules and its Log into `blocks/{plan}.md` in the format above, then write `PROGRESS.md` as a one-block index. Ticked tasks stay ticked.
-- **Single-file plan**: one file under `~/.claude/plans/` holding spec and checklist together. It is a valid target for `/ralph review`, `/ralph compact` and the review skills, judged against `references/spec.md` and `references/tasks.md`. The block conventions do not apply to it, and `/ralph run` does not run it.

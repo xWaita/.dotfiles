@@ -4,10 +4,10 @@
 
 Tighten plan documents in place against the plan conventions. Followed by `/ralph compact`, by `review-flow`'s tidy step on a plan target, and by the `block-compact` and `spec-apply` steps of `refine progress`.
 
-The target is the plan files the caller names: a plan directory's `SPEC.md`, `PROGRESS.md` and `blocks/`, one of those files, or a single plan file. A plan's `PRD.md` is never a target (`layout.md`).
+The target is the plan files the caller names: a plan directory's `SPEC.md`, `PROGRESS.md` and `blocks/`, or one of those files. A plan's `PRD.md` is never a target (`layout.md`).
 
 - Invoke the **`md-compact`** skill for the three compaction passes (structure → redundancy → sentence clarity).
-- Read `spec.md`, `tasks.md`, `blocks.md` and `layout.md` beside this file for the conventions to compact against. A single-file plan is compacted against `spec.md` and `tasks.md` only.
+- Read `spec.md`, `tasks.md`, `blocks.md` and `layout.md` beside this file for the conventions to compact against.
 
 Compact toward:
 
