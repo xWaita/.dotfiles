@@ -13,6 +13,11 @@ Judge a cut as a schedule, never one block at a time. A block's weight is its un
 - Default to one block. Cut a second only when it can proceed independently of the first.
 - Block overhead is the counterweight to the schedule. A cut that shortens neither the critical path nor any block's wait buys nothing: work that is merely a different topic stays in one block, where task order already sequences it.
 - Split the heaviest block on the critical path first, where it holds independent halves each large enough to run alone: several tasks, never one or two.
+- Narrow an edge before accepting the wait it sets:
+  - when the tasks that produce what the dependent uses are a small part of the dependency, cut them into their own block, which both build on;
+  - when the tasks that use it are a small part of the dependent, cut them into their own block, which runs after both.
+
+  Such a block is judged by the wait it removes, which must be several tasks, never by its own size: it may hold one or two tasks.
 - A thin block is merged into a neighbour only when the merge lengthens neither the critical path nor any block's wait. A thin block that others depend on is the cut working: merged into a large block, it makes its dependents wait on work they do not need.
 - Under `parallel: 1` blocks run one at a time and no cut shortens the schedule.
 - A repository boundary is a common cut, not a required one. A change tightly coupled across two repos is one block spanning both, with one worktree per repo.
@@ -27,9 +32,12 @@ Judge a cut as a schedule, never one block at a time. A block's weight is its un
 
 ## Edges
 
-- `a --> b` in the dependency diagram means b builds on code a produces: b reads, calls or extends something a writes. Shared subject matter is not a dependency.
+- `a --> b` in the dependency diagram means a task of b cannot pass its proof without a's code in b's worktree: it imports, extends or runs something a writes. Shared subject matter is not a dependency. Neither is a contract the spec states: a block that meets another only across a boundary the spec defines (an HTTP API, a file format, a message) proves its tasks against the spec.
 - Keep edges minimal: every edge serialises two blocks.
-- **Disjoint files.** Two blocks with no path between them in the diagram may run at the same time, so in every repo they share they must write disjoint files. When they would write the same file, add an edge or merge the blocks.
+- **Disjoint files.** Two blocks with no path between them in the diagram may run at the same time, so in every repo they share they must write disjoint files, shared files apart. When they would write any other file in common, add an edge or merge the blocks.
+- **Shared files.** A shared file is one to which two blocks with no path between them each only add entries of their own, independent of the other's: a registry, a route table, an export list, a manifest's dependencies.
+  - `PROGRESS.md`'s `## Rules` names each shared file and the blocks that share it, so every task adds its entries and changes no other line.
+  - It needs `land: combined`, where the block that lands second merges the first's entries in (§ Landing). Under `land: split` nothing merges two unordered blocks, so a file they both write needs an edge.
 - An edge between blocks in different repos means the dependent needs code that is unmerged in another repo. The dependent block's `## Rules` must say how it sees that code (for example a path dependency on the dependency's worktree). When there is no way, the plan sets `blocking`.
 
 ## Interfaces
@@ -53,7 +61,7 @@ One deliverable per repo: the `{plan}` branch.
 
 - In each repo it changes, a block forks from the tip of the `{plan}` branch when it starts, and is merged back with `--no-ff` when it finishes. A dependent therefore always forks from a tip that holds its dependencies.
 - The `{plan}` branch forks from `base`. A one-block plan works on it directly, with no block branch.
-- A merge conflict means two unordered blocks wrote the same file, which Disjoint files forbids: abort the merge, stop, and report it.
+- A merge conflict means two unordered blocks wrote the same file. The block being landed takes the `{plan}` tip into its own branch, where its agents resolve the conflict as one more task, and then lands again (`references/run/orchestrate.md` § 5). A conflict in a file that `## Rules` does not name as shared is a defect in the cut, and the run reports it.
 - A repo's deliverable is complete when every block with a worktree in that repo is done. Final review and the MR happen then, once per repo, over the combined change.
 
 ### `land: split`

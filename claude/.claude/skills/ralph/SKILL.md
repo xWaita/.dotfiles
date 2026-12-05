@@ -44,7 +44,7 @@ Read the reference a piece of work needs before doing it; never work from memory
 | `references/layout.md` | the plan directory, the `PROGRESS.md` and block file formats, write ownership, Log rules | touching any plan file |
 | `references/spec.md` | what a spec holds and owns, design philosophy | writing, changing or reviewing a spec |
 | `references/prd.md` | what a stakeholder PRD holds, its shape and its diagrams | creating or updating a PRD |
-| `references/blocks.md` | cutting blocks as a schedule, edges, disjoint files, interfaces between blocks, how branches fork and land, `blocking` | cutting or checking blocks; before a run |
+| `references/blocks.md` | cutting blocks as a schedule, edges, disjoint and shared files, interfaces between blocks, how branches fork and land, `blocking` | cutting or checking blocks; before a run |
 | `references/tasks.md` | what a task cites and what it pins, task sizing, split and merge | writing, reviewing or implementing a checklist |
 
 Review points, each by an agent that did not write the work:

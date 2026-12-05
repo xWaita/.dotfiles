@@ -83,6 +83,7 @@ graph TD
 
 ## Rules
 - <a fact every block needs, stated once>
+- `api:src/routes.py` is shared by payments and cart: each adds its own routes and changes no other line.
 ````
 
 - **Frontmatter**: the only home of a plan's settings. Every key is optional and defaults to the value shown. `references/blocks.md` defines `land` and `blocking`.
@@ -100,8 +101,8 @@ graph TD
   - Branch is `{plan}-{block}`.
   - Worktree is `~/worktrees/<repo path below ~/code>/<branch>`, or `~/worktrees/<repo directory name>/<branch>` for a repo outside `~/code`.
   - A one-block plan under `land: combined` works directly on the `{plan}` branch, so its row repeats the Repos row.
-- **Dependencies**: the only statement of block order. Every block is a node, isolated ones included. `a --> b` means b needs a's output. No cycles.
-- **Rules**: optional. They bind every task of every block.
+- **Dependencies**: the only statement of block order. Every block is a node, isolated ones included. `a --> b` means b cannot be built without a's code (`references/blocks.md` § Edges). No cycles.
+- **Rules**: optional. They bind every task of every block. A file that two unordered blocks both write is named here, as the example shows (`references/blocks.md` § Edges).
 
 ## blocks/<name>.md
 
@@ -125,7 +126,7 @@ Implements: §Cart API; §Cart page
 - <carry-forward fact>
 ```
 
-- `Implements:` cites the spec sections the block builds. Every in-scope spec item is either already built or belongs to exactly one unfinished block.
+- `Implements:` cites the spec sections the block builds. Every in-scope spec item is either already built or belongs to exactly one unfinished block. The exception is an item that a shared file implements (`references/blocks.md` § Edges): each block that adds entries to the file cites it.
 - A task's `Spec:` line cites what the task builds from the spec; `references/tasks.md` says what a task cites and what it pins. Both lines use one grammar:
   - `§` and a spec heading's text verbatim, without its `#` marks. When two headings share that text, qualify it with its parent heading: `§Cart API > Errors`.
   - Optionally `: ` and the identifiers taken from that section, each in backticks and separated by commas. An identifier is a name the section itself uses, and it resolves when it occurs as a whole token under that heading, subsections included.

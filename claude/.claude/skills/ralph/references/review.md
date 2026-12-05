@@ -35,7 +35,7 @@ Check the plan against the conventions loaded above. Report a violation only whe
 - a spec item that the code does not hold yet and no task implements
 - a contradiction between spec and checklist
 - a task restating or pinning what the spec states, or citing a spec heading or identifier that does not resolve (`layout.md` § blocks/<name>.md)
-- a block cut that cannot run as drawn: two unordered blocks writing the same file, a missing or false edge, a block missing its `Worktrees` rows
+- a block cut that cannot run as drawn: two unordered blocks writing the same file, unless it is a shared file (`blocks.md` § Edges), a missing or false edge, a block missing its `Worktrees` rows
 
 `/ralph compact` owns wording, redundancy, and Log hygiene, so never report a compaction nit here.
 

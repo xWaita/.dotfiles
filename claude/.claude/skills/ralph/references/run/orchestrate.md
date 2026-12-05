@@ -93,7 +93,10 @@ Never hand-finish a task in this session: every commit must pass review by an ag
 The workflow returns `{stopReason, block, tasks}`; every task in `tasks` is committed.
 
 - `complete` — no unchecked box remains. In order:
-  1. **Land.** Under `land: combined`, in each repo the block changed: `git -C <plan worktree> merge --no-ff <plan>-<block>`. On a conflict, `git merge --abort`, leave the block `running`, and report it: two unordered blocks wrote the same file, which the cut must fix. A one-block plan has nothing to merge. Under `land: split` there is no merge.
+  1. **Land.** Under `land: combined`, in each repo the block changed: `git -C <plan worktree> merge --no-ff <plan>-<block>`. A one-block plan has nothing to merge. Under `land: split` there is no merge. On a conflict, never resolve it in this session:
+     - Note the conflicted paths (`git -C <plan worktree> diff --name-only --diff-filter=U`), then `git -C <plan worktree> merge --abort`.
+     - Append one unticked task to the block file: merge `<plan>` into the block's branch, with the conflicted paths as its Files and the repo's `check` as its Proof. With no `check`, the Proof is `git diff --check HEAD -- <paths>`, which fails on a leftover conflict marker.
+     - Start the block's workflow again; when it completes, land again. A second conflict, with a block that landed meanwhile, is handled the same way.
   2. **Check.** In each repo the block changed, run the repo's `check` from the root of the tip the block's dependents fork from: the `{plan}` worktree under `combined`, the block's worktree under `split`. Each task's proof ran that task's tests only, so this is the first run of the whole suite on the merged code. An empty `check` skips this step; say so in the report.
      - Send the output to a file and read only the tail of a failure. Run it in the background when it may outlast the Bash timeout, and merge nothing else into that worktree until it returns.
      - On a failure, never fix it in this session. Under `combined` with a block branch, bring the block's worktree up to the merged tip: `git -C <block worktree> merge --ff-only <plan>`. Append one unticked task to the block file: make `<check>` pass without weakening a test, with the failing tests and the tail of the output as its Pin and the `check` as its Proof. Start the block's workflow again; when it completes, land and check again.
@@ -127,6 +130,7 @@ A deliverable is complete when its block is (`split`), or when every block with 
 When nothing is runnable and no workflow is live, report:
 
 - per block: its status, the workflow's stop reason, and one line per task (id, title, short shas, findings fixed of found);
+- each landing conflict: the block, the files, and which of them `PROGRESS.md`'s `## Rules` does not name as shared (`blocks.md` § Landing);
 - per deliverable: branch, worktree, the `check` result, final-review stop reason with what it left for the user, and the MR/PR link;
 - what waits, and on what: a block behind an incomplete dependency, or behind a merge under `blocking`. After the user merges, `/ralph run` continues;
 - under `combined`, the merged blocks' worktrees and branches, which are left in place. Removing them is the user's call.
