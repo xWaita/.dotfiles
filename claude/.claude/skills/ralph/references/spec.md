@@ -16,7 +16,7 @@ What `SPEC.md` holds and the design philosophy a plan is judged against. Read wh
 - Name every repository the plan changes, by path, where the spec first mentions it. The block cut reads the repositories from there.
 - Upstream specs must not reference downstream/sibling packages whose tech choices are still open. The upstream describes its own public surface generically; the downstream spec references the upstream.
 - Never cite a block name or a task id. Blocks cite spec sections, never the reverse, so re-cutting or renumbering leaves the spec untouched.
-- Block files cite the spec by heading text and identifier (`layout.md` § blocks/<name>.md). An edit that renames or removes a cited heading or identifier repoints every citation in the unticked tasks and `Implements:` lines of unfinished blocks, in the same piece of work. `python3 ~/.claude/skills/ralph/scripts/plan.py citations <plan dir>` lists the citations an edit broke.
+- Block files cite the spec by heading text and identifier (`layout.md` § blocks/<name>.md). An edit that renames or removes a cited heading or identifier repoints every citation in the unticked tasks and `Implements:` lines of unfinished blocks, in the same piece of work; `plan.py citations` (`layout.md`) lists the ones an edit broke.
 - Plan directories are ephemeral — never cite one from durable artifacts (skills, package CLAUDE.md, code comments). Durable knowledge a plan produced belongs in those artifacts directly; point at reference implementations in code instead.
 
 ## Design philosophy

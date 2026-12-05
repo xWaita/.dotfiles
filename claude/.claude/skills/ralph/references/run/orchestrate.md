@@ -77,7 +77,7 @@ Repeat until nothing is runnable and no block workflow or block review is live.
      All paths absolute. `worktrees` holds the block's `## Worktrees` rows, and `taskReview` the `task-review` setting. The call's result names the file the script was saved to: pass that as `scriptPath`, in place of `script`, for every later start in this session.
 3. Wait for a workflow's completion notice; never poll. On a block workflow's notice, do § 5 for that block. On a block review's notice, resume § 5 for its block at **Block review**. Then return to step 1 of this section.
 
-Each task is one fresh agent, which implements, proves and commits it. Under `task-review` a second fresh agent follows, which reviews the uncommitted diff, fixes every finding and commits in the first one's place. Their instructions are `implement.md` and `review-commit.md` under `references/run/`, built on `step.md` and `finish.md` beside them; edit those to change agent behavior. The script only sequences the agents and checks what they report.
+Each task is one fresh agent, and under `task-review` a second one that reviews its diff before the commit. To change agent behavior, edit their instructions: `step.md`, `implement.md`, `review-commit.md` and `finish.md` under `references/run/`.
 
 While blocks run, review forks deliver their findings to this session as agent messages. They are copies of what the agents that started them already read: ignore them, and never act on or answer one.
 
@@ -101,7 +101,7 @@ The workflow returns `{stopReason, block, tasks}`; every task in `tasks` is comm
      - Note the conflicted paths (`git -C <plan worktree> diff --name-only --diff-filter=U`), then `git -C <plan worktree> merge --abort`.
      - Append one unticked task to the block file: merge `<plan>` into the block's branch, with the conflicted paths as its Files and the repo's `check` as its Proof. With no `check`, the Proof is `git diff --check HEAD -- <paths>`, which fails on a leftover conflict marker.
      - Start the block's workflow again; when it completes, land again. A second conflict, with a block that landed meanwhile, is handled the same way.
-  3. **Check.** In each repo the block changed, run the repo's `check` from the root of the `{plan}` worktree, the tip the block's dependents fork from. Each task's proof ran that task's tests only, so this is the first run of the whole suite on the merged code. An empty `check` skips this step; say so in the report.
+  3. **Check.** In each repo the block changed, run the repo's `check` from the root of the `{plan}` worktree, the tip the block's dependents fork from. An empty `check` skips this step; say so in the report.
      - Send the output to a file and read only the tail of a failure. Run it in the background when it may outlast the Bash timeout, and merge nothing else into that worktree until it returns.
      - On a failure, never fix it in this session. With a block branch, bring the block's worktree up to the merged tip: `git -C <block worktree> merge --ff-only <plan>`. Append one unticked task to the block file: make `<check>` pass without weakening a test, with the failing tests and the tail of the output as its Pin and the `check` as its Proof. Start the block's workflow again; when it completes, land and check again.
      - When the check fails a second time, leave the block `running` and report it. Its dependents do not start.
@@ -110,7 +110,7 @@ The workflow returns `{stopReason, block, tasks}`; every task in `tasks` is comm
   6. Do § 6 for each repo whose deliverable is now complete.
 - `cap` — boxes remain. The block stays `running`; rerunning `/ralph run` resumes it.
 - `blocked: …` — the block stays `running`. Relay the agent's reason.
-- The workflow errors instead: an agent died, and the error names the task. The usual cause is a usage limit that Claude Code did not wait out; it waits only in an interactive terminal session (Claude Code workflows doc, "When a run hits your usage limit").
+- The workflow errors instead: an agent died, usually on a usage limit, and the error names the task.
   - Leave the worktrees alone and start the block's workflow again, as a fresh run and never with `resumeFromRunId`. The next implement agent resolves whatever the dead agent left (a dirty tree, a ticked box with no commit, a commit never reported); a replayed review step does not.
   - When it errors again with no new commit in the block's worktrees since the previous error, leave the block `running` and report it. Rerunning `/ralph run` continues it.
 

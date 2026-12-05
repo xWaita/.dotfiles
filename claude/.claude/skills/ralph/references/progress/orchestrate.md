@@ -25,7 +25,7 @@ Stop and tell the user when any fails:
 
 - No block workflow of `/ralph run` is live on this plan. Blocks marked `running`, `done` or `merged` are left untouched; a named block must be none of these.
 - The plan directory is readable and writable from this session. Outside the working directory, add it with `/add-dir`.
-- Versioned: `git status --porcelain -- <plan dir>` is empty. Otherwise ask whether the edits are the user's or an interrupted run of this loop, saying that this run's commit absorbs them either way. "Interrupted" means proceed. The rest of that tree may be dirty: commits name the plan directory by path.
+- Versioned: `git status --porcelain -- <plan dir>` is empty. Otherwise say that this run's commit absorbs those edits, and ask whether to proceed. The rest of that tree may be dirty: commits name the plan directory by path.
 
 ## 3. Run the loop
 
@@ -37,17 +37,9 @@ Workflow rejects a `scriptPath` outside the working directory, so read `scripts/
 {"specPath": "<plan dir>/SPEC.md", "progressPath": "<plan dir>/PROGRESS.md", "blocksDir": "<plan dir>/blocks", "blocks": [{"name": "cart", "status": "todo", "tasks": 0}], "only": [], "maxPasses": 100, "cutOnly": false, "repoHint": "", "settings": ""}
 ```
 
-All paths absolute. The loop runs passes over the whole plan. Each pass has five steps, in this order:
+All paths absolute. The loop runs passes over the whole plan, each of five steps (`progress-cut`, `progress-review`, `block-review`, `block-compact`, `spec-apply`), until no block is owed a review and no step has an issue pending; `references/progress/step.md` describes them. When the request names blocks, `progress-cut` never runs, so the set of blocks stays as it is.
 
-- **progress-cut**, one agent alone. It creates `PROGRESS.md` and the block files when the plan has none. Otherwise it works toward the best block split, and may split, merge, add and remove unfrozen blocks, and narrow or drop the edges between them. It runs in the first pass, and in a later pass when a block's task count moved since it last ran or `progress-review` reported something for it. It never runs when the request names blocks, so the set of blocks then stays as it is.
-- **progress-review**, one agent alone, in the first pass and in every later pass in which `progress-cut` changed something, a block is owed a review, or a block agent reported an issue for it. It checks edges, shared files, the interfaces between blocks, coverage and worktree rows, and never changes the set of blocks.
-- **block-review**, one agent per block owed a review, all in parallel. A block with no tasks is drafted, and reviewed by another agent in the next pass. Any other block is reviewed in full and fixed.
-- **block-compact**, a fresh agent per block the review edited, started as soon as that block's review returns. It never sends a block back for review.
-- **spec-apply**, one agent alone, when a spec defect is pending: it fixes the mechanical ones and turns the rest into questions.
-
-A block is owed a review when a step changed it at Medium or above (its own review's fresh fixes, a `progress-review` fix, a spec fix that touches it), or when `progress-cut` created it, edited it or changed its task count. The loop ends when no block is owed a review, no step has an issue pending, and no task count has moved since the last `progress-cut`.
-
-Agent instructions are `references/progress/progress-cut.md`, `progress-review.md`, `block-draft.md`, `block-review.md`, `block-compact.md` and `spec-apply.md`, each read after `references/progress/step.md`; edit those to change agent behavior. The standard they enforce is `ai-md`, `references/layout.md`, `references/spec.md`, `references/blocks.md` and `references/tasks.md`; edit those to change what "well-cut", "well-specified" and "well-sized" mean. After changing `scripts/progress.js`, run `node scripts/progress.test.mjs` from this skill's directory: it runs the loop against canned agent results.
+To change agent behavior, edit the step's file under `references/progress/`; to change the standard the agents enforce, edit `references/layout.md`, `spec.md`, `blocks.md` and `tasks.md`. After changing `scripts/progress.js`, run `node scripts/progress.test.mjs` from this skill's directory.
 
 Each pass logs its questions, cut changes, `progress-review` fixes and spec fixes as they happen. Relay a question to the user when they ask how the run is going; never stop the run for one.
 
@@ -73,7 +65,7 @@ The run returns `{stopReason, commitMessage, passes, blocks, questions, specDefe
 
 When the stop reason is `cut`, `converged` or `cap`, commit per § 5.
 
-When the workflow errors, or its stop reason is `blocked` on a step that `failed`, an agent died. The usual cause is a usage limit that Claude Code did not wait out; it waits only in an interactive terminal session (Claude Code workflows doc, "When a run hits your usage limit").
+When the workflow errors, or its stop reason is `blocked` on a step that `failed`, an agent died, usually on a usage limit.
 
 - Leave the plan files alone and relaunch once. When the failure notice carries a `<recovery>` call (`scriptPath` plus `resumeFromRunId`), use it: it replays the finished steps and keeps the ledgers. Otherwise run the loop again from § 3. Either way the relaunched step carries the unfinished edits forward.
 - Report a second failure at the same step instead of relaunching again.
@@ -86,7 +78,4 @@ On a versioned plan, either verb is the user's request to commit the plan direct
 
 - Commit only a versioned plan, and only when `git status --porcelain -- <plan dir>` prints something.
 - `git -C <plan dir> add -- <plan dir>`, then `git -C <plan dir> commit -F - -- <plan dir>` with the message on stdin, so the body keeps one line per entry.
-- The message is `commitMessage`, unchanged. The script builds it from its own counts, in one of two shapes:
-  - under `cut`, a subject naming the number of blocks, then the blocks with their estimated tasks, the critical path, and the counts of spec defects and questions;
-  - otherwise, a subject naming the stop reason and the passes, seven lines of totals, and one line per unfrozen block.
-- Both shapes are fixed, with every line present, zeros included, so the history can be grepped and compared across runs. They override any body-length budget in a `CLAUDE.md`, because the body is the run's only record in the history.
+- The message is `commitMessage`, unchanged. The script builds it in a fixed shape, which overrides any body-length budget in a `CLAUDE.md`: the body is the run's only record in the history.

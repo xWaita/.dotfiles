@@ -33,7 +33,7 @@ The files of a ralph plan, their formats and who may write each. Read by every a
 A plan is **versioned** when `git -C <plan dir> rev-parse --is-inside-work-tree` succeeds.
 
 - **Unversioned**: `~/.claude/ralph/{plan}/`, the default, for smaller straightforward work. Nothing there is committed, so `refine spec` keeps no checkpoints.
-- **Versioned**: any directory inside a git work tree, when the user names one, such as `<repo>/ralph/{plan}/`. `refine spec` commits its plan edits by path at each step. The main session commits the plan directory by path when `create progress` or `refine progress` ends, and when a block finishes.
+- **Versioned**: any directory inside a git work tree, when the user names one, such as `<repo>/ralph/{plan}/`. The verbs that change the plan commit it by path.
 - A one-block, one-repo plan may sit inside that block's worktree; its plan files then ride each task's commit. Any other plan must sit outside every block worktree: another block's ticks would dirty that tree and read as an interrupted task.
 
 ## PROGRESS.md
@@ -125,13 +125,13 @@ Implements: §Cart API; §Cart page
 ```
 
 - `Implements:` cites the spec sections the block builds. Every in-scope spec item is either already built or belongs to exactly one unfinished block. The exception is an item that a shared file implements (`references/blocks.md` § Edges): each block that adds entries to the file cites it.
-- A task's `Spec:` line cites what the task builds from the spec; `references/tasks.md` says what a task cites and what it pins. Both lines use one grammar:
+- A task's `Spec:` line cites what the task builds from the spec; `references/tasks.md` says what a task cites and pins, and how large it is. Both lines use one grammar:
   - `§` and a spec heading's text verbatim, without its `#` marks. When two headings share that text, qualify it with its parent heading: `§Cart API > Errors`.
   - Optionally `: ` and the identifiers taken from that section, each in backticks and separated by commas. An identifier is a name the section itself uses, and it resolves when it occurs as a whole token under that heading, subsections included.
   - `; ` between sections.
 - `python3 ~/.claude/skills/ralph/scripts/plan.py citations <plan dir>` prints every citation in an unfinished block's `Implements:` line or unticked tasks that no longer resolves, and exits non-zero when it prints any.
 - `## Rules` is optional and binds every task in the block.
-- `## Tasks` is in priority order, highest at the top; tasks run one at a time. `references/tasks.md` defines what a task pins and how large it is.
+- `## Tasks` is in priority order, highest at the top; tasks run one at a time.
 - Task ids (`T1`, `T2`, …) are local to the block file. Nothing outside the file cites one, the spec included, so renumbering a block touches no other file.
 - A path or proof carries a `repo:` prefix when the block changes more than one repo, and none otherwise. A path is relative to the repo root, and a proof runs from the root of that repo's worktree.
 - A ticked task is done and committed: never edit, merge or split it. Later tasks build on its code.
@@ -146,16 +146,8 @@ Implements: §Cart API; §Cart page
 
 Each file has one writer at a time, so nothing in a plan directory is ever merged.
 
-| File | Writer |
-|---|---|
-| `SPEC.md` | the user and the main session; `refine spec` while it runs; the `spec-apply` step of `refine progress` while it runs |
-| `PROGRESS.md` | the main session; the `progress-cut` and `progress-review` steps of `create progress` and `refine progress`, each while it runs |
-| `blocks/<name>.md` | the block's own workflow agents while one runs on it; the `progress-cut`, `progress-review` and `spec-apply` (citations only) steps of `create progress` and `refine progress`, each while it runs; `refine spec` (citations only) while it runs; otherwise the main session |
-| `PRD.md` | the user; the main session under `create prd` and `update prd` |
-| a block's worktrees | the block's run agents, then the agents of its block review |
-
-- In `refine progress`, a block's draft, review and compact agents run one after another, and `progress-cut`, `progress-review` and `spec-apply` each run with no other agent live, so every file still has one writer at a time.
-- A run agent writes only its block file and its block's worktrees. When what it built diverges from the spec, it records that in the block's Log; the main session folds it into `SPEC.md` when the block finishes.
+- A workflow agent writes only the files its own instructions name: plan files under `refine spec`, `create progress` and `refine progress`, and its block's file and worktrees under `run`.
+- While no workflow runs on a file, it is the user's and the main session's.
 - `status` and `finished` are written only by the main session.
 
 ## Log

@@ -19,18 +19,16 @@ A verb below acts only when the user typed `/ralph …` or asked for that verb i
 - **State lives in files, never in a session.** Every agent starts cold and reads the plan, so any run resumes by rerunning it, and a usage limit costs nothing but time.
 - **The main session orchestrates and stays small.** It schedules, merges, gates and reports; agents read the spec and the code.
 - **One writer per file.** It removes every merge problem inside the plan directory.
-- **One home per setting.** A setting is a frontmatter key of `PROGRESS.md`; a request overrides it for one run and never writes it back. There are no command-line flags.
 - **The plan must be self-sufficient, never exhaustive.** The implementing agent cannot ask a question, so the plan states what that agent cannot decide well alone: what to build, where it attaches, and what other tasks rely on. How to build it is that agent's decision, and a plan that makes it holds the code a second time, unverified.
 - **Spec and implementation are separate documents.** The spec states the target state and its invariants; block files state order and steps. The spec holds no history.
-- **One home per decision.** A task cites what the spec states and pins only what it does not; a fact two blocks share is stated by the block that produces it. A copy is a second thing to keep right.
-- **The spec stays current; finished blocks are history.** A block is dated when it is done. From then on its file is never edited and may differ from the spec. Once every block is finished, keeping the spec current comes first.
+- **One home per fact.** A task cites what the spec states and pins only what it does not. A fact two blocks share is stated by the block that produces it. A setting is a frontmatter key of `PROGRESS.md`; a request overrides it for one run and never writes it back. A copy is a second thing to keep right.
+- **The spec stays current; finished blocks are history.** A block is dated when it is done. From then on its file is never edited and may differ from the spec. A later change, made in a new block or inline, edits the spec with it.
 - **Plans are ephemeral.** Durable knowledge moves into code, CLAUDE.md and skills; nothing durable cites a plan directory.
 - **One task is one context and one commit.** Its size is bounded below by the cold start and by what its proof can judge, and above by fitting the work in one window.
 - **Proof before tick.** Each task names a command that fails before it and passes after. Each repo names a `check`, its whole test suite, which must pass on every tip that blocks fork from or that is published.
 - **Blocks exist for isolation and a scoped review, not organisation.** A block earns its worktrees by shortening the schedule or by keeping its review to a diff one review can cover, and a cut is judged as a schedule, never one block at a time.
-- **One loop shape for every size.** A small adhoc change is one block of a few tasks; a programme is many blocks. Scale by composing blocks, never by adding workflow variants. Below one task, skip ralph and make the change inline.
-- **No agent grades its own work.** Code and plans are both reviewed by an agent that did not write them, and every block is reviewed before it lands.
-- **Review points are fixed by the workflow, not chosen in the moment.** That is what makes unattended commits acceptable at any task size.
+- **One loop shape for every size.** A small adhoc change is one block of a few tasks; a programme is many blocks. Scale by composing blocks, never by adding workflow variants. Below one task, skip ralph and make the change inline: it would pay a cold start and a review loop for nothing.
+- **No agent grades its own work.** Code and plans are both reviewed by an agent that did not write them, at points the plan's settings fix and no agent chooses in the moment. Every block is reviewed before it lands. That is what makes unattended commits acceptable at any task size.
 - **Unattended loops never decide intent.** A fix that drops a capability, replaces a chosen design, costs a migration or trades one cost for another is reported as a question.
 - **Loops converge, they do not perfect.** A loop stops when a round fixes nothing fresh at Medium or above; caps are backstops, not targets.
 - **A re-review is a whole review.** One review finds only part of what is wrong, so a later one is never narrowed to what changed. Leaving a defect in costs more than another pass.
@@ -46,18 +44,6 @@ Read the reference a piece of work needs before doing it; never work from memory
 | `references/prd.md` | what a stakeholder PRD holds, its shape and its diagrams | creating or updating a PRD |
 | `references/blocks.md` | cutting blocks as a schedule, edges, disjoint and shared files, interfaces between blocks, how branches fork and land | cutting or checking blocks; before a run |
 | `references/tasks.md` | what a task cites and what it pins, task sizing, split and merge | writing, reviewing or implementing a checklist |
-
-Review points, each by an agent that did not write the work:
-
-| Point | Reviewer |
-|---|---|
-| Spec | `review-flow` on `SPEC.md` (`refine spec`) |
-| Block structure | the `progress-review` step of `refine progress`, never the agent that cut it; a later pass's `progress-cut` re-judges the split |
-| Block checklists | the `block-review` step of `refine progress`, in the pass after the draft |
-| Spec fixes made by `refine progress` | the next review of each block they affect; all are listed for the user |
-| Every task, under `task-review` | a fresh agent: `/code-review` and the `testing` check, before the commit |
-| Every block, under `block-review` | `review-flow` over the block's own diff, before it lands |
-| Every deliverable, under `final-review` | `review-flow` over its whole diff |
 
 ## Plan resolution
 
@@ -79,7 +65,7 @@ The request is free text. Its first words usually name the verb; otherwise route
 | `change <what>` | Edit the spec's design, or blocks and tasks, by hand |
 | `refine spec` | Review loop over `SPEC.md`: refactor → perf → correctness → tidy (compaction), until converged |
 | `create progress` | Cut the spec into blocks and show the structure: blocks, dependencies, critical path |
-| `refine progress` | In passes over the whole plan: re-judge the block split, check the blocks against each other, draft, review, fix and compact every block's checklist, and fix mechanical spec defects, until converged |
+| `refine progress` | Draft, review and fix the block split and every block's checklist, in passes until converged |
 | `create prd` | Write `PRD.md`, the stakeholder summary of the plan, from the spec |
 | `update prd` | Bring `PRD.md` back in step with the spec |
 | `run` | Implement: one workflow per runnable block, reviewing and landing each as it finishes |
@@ -100,7 +86,7 @@ When a verb changed `SPEC.md` and the plan holds a `PRD.md`, end its report by s
 ### change
 
 - Read the plan first, then edit it per the references above. A spec edit replaces the text it supersedes.
-- Never edit a ticked task, the file of a block that a workflow is running, or the file of a finished block (`references/layout.md` § blocks/<name>.md). Work a finished block lacks goes inline when it is small, per that section. Otherwise it goes into a new block: add it by hand, or leave it to `refine progress`, which adds a block for spec items nothing covers.
+- Never edit a ticked task, the file of a block that a workflow is running, or the file of a finished block. `references/layout.md` § blocks/<name>.md says where work a finished block lacks goes; `refine progress` adds a block for spec items nothing covers.
 - After a spec change to a plan that has blocks, keep the blocks' citations valid per `references/spec.md`, and say that `refine progress` re-checks the cut and the checklists against the change.
 
 ### refine spec

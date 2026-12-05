@@ -21,13 +21,10 @@ Judge a cut as a schedule, never one block at a time. A block's weight is its un
   Such a block may hold one or two tasks: what counts is that it shortens the critical path by several.
 - A thin block is merged into a neighbour unless the merge lengthens the critical path or takes the neighbour past the cap: merging saves a block's overhead and the pins of an edge.
 - Under `parallel: 1` blocks run one at a time and no cut shortens the schedule.
-- A repository boundary is a common cut, not a required one. A change tightly coupled across two repos is one block spanning both, with one worktree per repo.
-- Two blocks so coupled that one cannot be reviewed or proven without the other's unmerged code are one block.
+- Two blocks so coupled that one cannot be reviewed or proven without the other's unmerged code are one block. A repository boundary is a common cut, not a required one: a change so coupled across two repos is one block spanning both, with one worktree per repo.
 - A cut is re-judged whenever block weights move, not only when it is first made. A re-cut costs a full review of every block it touches, so its bar is higher:
   - a split must shorten the critical path by several tasks, never one or two, or bring a block under the cap;
   - a merge or a removal must not lengthen the critical path, and a merge must not pass the cap.
-
-  While the weights stand still, no re-cut therefore undoes another.
 - Only a `todo` block holding no ticked task is split, merged or removed: a ticked task's code already sits on that block's branch.
 - Finished blocks (`references/layout.md` § blocks/<name>.md) do not count toward the cut. Work added to a plan after they finished is cut among itself by the rules above, so it defaults to one new block.
 
@@ -57,7 +54,7 @@ A **deliverable** is a branch that becomes one MR/PR. Each repo the plan changes
 
 - The `{plan}` branch forks from `base`. A one-block plan works on it directly, with no block branch.
 - In each repo it changes, a block forks from the tip of the `{plan}` branch when it starts, and is merged back with `--no-ff` when it finishes. A dependent therefore always forks from a tip that holds its dependencies.
-- Under `block-review`, a finished block is reviewed on its own branch before it is merged back: `review-flow` over the block's own diff. Its dependents therefore fork from reviewed code. The reviewer is told where the plan is, because what a block builds for a later block has no consumer in the code yet.
-- A merge conflict means two unordered blocks wrote the same file, or a block review changed a file that a block running at the same time also writes. The block being landed takes the `{plan}` tip into its own branch, where its agents resolve the conflict as one more task, and then lands again (`references/run/orchestrate.md` § 5). A conflict in a file that `## Rules` does not name as shared and no block review changed is a defect in the cut, and the run reports it.
+- Under `block-review`, a finished block is reviewed on its own branch before it is merged back: `review-flow` over the block's own diff. Its dependents therefore fork from reviewed code.
+- A merge conflict means two unordered blocks wrote the same file, or a block review changed a file that a block running at the same time also writes. The block being landed resolves it as one more task (`references/run/orchestrate.md` § 5). A conflict in a file that `## Rules` does not name as shared and no block review changed is a defect in the cut, and the run reports it.
 - Whenever a block has landed, the repo's `check` (`references/layout.md` § PROGRESS.md) runs on the `{plan}` tip, before any dependent forks from it. Disjoint files keep two blocks from conflicting, not from breaking each other.
 - A repo's deliverable is complete when every block with a worktree in that repo is done. Final review and the MR happen then, once per repo, over the whole change.
