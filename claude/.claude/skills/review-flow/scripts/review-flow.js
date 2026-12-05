@@ -10,9 +10,9 @@ export const meta = {
   ],
 }
 
-// args: {target: string, repoDir: string (absolute), plan: boolean, versioned: boolean, languages: string[], maxRounds: number}
+// args: {target: string, repoDir: string (absolute), plan: boolean, versioned: boolean, languages: string[], maxRounds: number, context?: string}
 // The agents' instructions live in ../references/; this script only sequences them and checks what they report.
-const { maxRounds = 100, target, repoDir, plan = false, versioned = true, languages = [] } = args
+const { maxRounds = 100, target, repoDir, plan = false, versioned = true, languages = [], context = '' } = args
 const REFS = '~/.claude/skills/review-flow/references'
 const SHARED = ['~/.claude/skills/common/flow-step.md', `${REFS}/round.md`]
 const KIND = plan ? 'plan' : 'code'
@@ -92,8 +92,8 @@ async function run(files, params, opts) {
 
 // A step that changed a versioned target must have committed it; an unversioned plan is never committed.
 const uncommitted = (r, changed) => versioned && changed && r.headAfter === r.headBefore
-// Every agent gets the same three parameters.
-const common = { target, repoDir, versioned }
+// Every agent gets the same parameters.
+const common = { target, repoDir, versioned, ...(context && { context }) }
 
 const ledger = []        // every review finding seen: {key, severity, outcome}
 const rounds = []

@@ -1,18 +1,18 @@
 export const meta = {
   name: 'ralph-run',
-  description: 'Run one ralph block: implement one task, then review and commit it, until the block checklist is done',
+  description: 'Run one ralph block: implement and commit one task at a time, with a code review before each commit when taskReview is set, until the block checklist is done',
   phases: [
-    { title: 'Implement', detail: 'take the highest-priority unchecked task of the block, write it, format, test' },
-    { title: 'Review+commit', detail: 'code-review each changed worktree, fix every finding, tick the box, commit' },
+    { title: 'Implement', detail: 'take the highest-priority unchecked task of the block, write it, format, test; with no task review, also tick the box and commit' },
+    { title: 'Review+commit', detail: 'with a task review only: code-review each changed worktree, fix every finding, tick the box, commit' },
   ],
 }
 
-// args: {specPath, progressPath, blockPath: string (absolute), worktrees: [{repo, path}], review: string, maxTasks: number}
+// args: {specPath, progressPath, blockPath: string (absolute), worktrees: [{repo, path}], taskReview: boolean, maxTasks: number}
 // The agents' instructions live in ../references/run/; this script only sequences them and checks what they report.
-const { maxTasks = 100, review = 'high', worktrees, ...plan } = args
+const { maxTasks = 100, taskReview = false, worktrees, ...plan } = args
 const REFS = '~/.claude/skills/ralph/references/run'
 const block = plan.blockPath.split('/').pop().replace(/\.md$/, '')
-const params = { ...plan, worktrees: worktrees.map(w => `${w.repo}=${w.path}`).join(' ') }
+const params = { ...plan, taskReview, worktrees: worktrees.map(w => `${w.repo}=${w.path}`).join(' ') }
 
 const obj = properties => ({ type: 'object', properties, required: Object.keys(properties) })
 const str = description => ({ type: 'string', description })
@@ -24,20 +24,24 @@ const BLOCKED = {
   blocked: bool('true when you did not do the work; the other fields are then empty or zero'),
   note: str('why you stopped when blocked; otherwise empty'),
 }
-const IMPLEMENT = obj({
+const TASK = {
   taskId: str('the checkbox taken, labelled as the block file labels it; empty when noneLeft'),
   title: str('one line naming what was built; empty when noneLeft'),
   testCommand: str('the command the task names as its proof, with its repo prefix, or empty when it names none'),
   noneLeft: bool('true when no unchecked box remained to take; the other fields are then empty'),
-  ...BLOCKED,
-})
+}
 // One string covers every worktree, so a commit in any of them changes it.
-const REVIEW = obj({
+const COMMIT = {
   headBefore: str('short HEAD of every worktree as `repo=sha` joined by spaces, read before you changed anything'),
   headAfter: str('the same reading after committing; equal to headBefore when you did not commit'),
+  checklistDone: bool('true when no unchecked box remains in the block after this task'),
+}
+// The agent that commits the task reports COMMIT: the implement agent with no task review, else the review agent.
+const IMPLEMENT = obj({ ...TASK, ...(taskReview ? {} : COMMIT), ...BLOCKED })
+const REVIEW = obj({
+  ...COMMIT,
   findingCount: int('findings the reviews returned, over every changed worktree'),
   fixedCount: int('findings resolved by an edit'),
-  checklistDone: bool('true when no unchecked box remains in the block after this task'),
   ...BLOCKED,
 })
 
@@ -62,16 +66,19 @@ for (let n = 1; n <= maxTasks; n++) {
   log(`${block} task ${n}: ${impl.taskId} — ${impl.title}`)
 
   const { taskId, title, testCommand } = impl
-  const done = await run('review-commit.md', { ...params, review, taskId, title, testCommand },
-    { label: `${block}:review+commit:t${n}`, phase: 'Review+commit', schema: REVIEW }, n)
-  if (done.blocked) { stopReason = `blocked: review+commit on task ${n}: ${done.note}`; break }
+  let done = impl
+  if (taskReview) {
+    done = await run('review-commit.md', { ...params, taskId, title, testCommand },
+      { label: `${block}:review+commit:t${n}`, phase: 'Review+commit', schema: REVIEW }, n)
+    if (done.blocked) { stopReason = `blocked: review+commit on task ${n}: ${done.note}`; break }
+  }
   if (done.headAfter === done.headBefore) {
-    stopReason = `blocked: review+commit on task ${n} left HEAD at ${done.headBefore}; the next run resumes it`
+    stopReason = `blocked: task ${n} left HEAD at ${done.headBefore}; the next run resumes it`
     break
   }
 
   tasks.push({ n, taskId, title, ...done })
-  log(`${block} task ${n}: ${done.headAfter} — ${done.fixedCount}/${done.findingCount} findings fixed`)
+  log(`${block} task ${n}: ${done.headAfter}` + (taskReview ? ` — ${done.fixedCount}/${done.findingCount} findings fixed` : ''))
   if (done.checklistDone) { stopReason = 'complete'; break }
 }
 

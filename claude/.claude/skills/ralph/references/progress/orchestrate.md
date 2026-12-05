@@ -16,7 +16,7 @@ The agents write `SPEC.md`, `PROGRESS.md` and the block files as `references/lay
   - `refine progress`: run the loop with `cutOnly` false. When `PROGRESS.md` does not exist, the first pass creates it.
 - `maxPasses` is 100, or the number of passes the request names. It is a guard against a runaway loop, not a target.
 - `only` is the blocks the request names, else empty. When blocks are named, the first pass reviews only those. A block with no tasks is drafted whether named or not. Naming blocks needs an existing `PROGRESS.md`: without one, say so and stop.
-- For a plan with no `PROGRESS.md`: `settings` is whatever the request says about `PROGRESS.md`'s frontmatter keys ("split", "no MRs", "at most two at a time"), as `key: value` pairs. `repoHint` is the repository the request names, else `git rev-parse --show-toplevel` of the working directory, else empty.
+- For a plan with no `PROGRESS.md`: `settings` is whatever the request says about `PROGRESS.md`'s frontmatter keys ("review every task", "no MRs", "at most two at a time"), as `key: value` pairs. `repoHint` is the repository the request names, else `git rev-parse --show-toplevel` of the working directory, else empty.
 
 Read nothing else yourself — not the spec, not the code, not the block files. Every agent that needs them reads them in its own context, which keeps this session's small.
 

@@ -104,13 +104,13 @@ test('empty blocks: a draft is never reviewed or compacted in its own pass, then
 })
 
 test('no PROGRESS.md: the cut creates the blocks, they are drafted in pass 1 and reviewed in pass 2', async () => {
-  const { result, labels, calls } = await runFlow(base([], { repoHint: '~/code/api', settings: 'land: split' }), {
+  const { result, labels, calls } = await runFlow(base([], { repoHint: '~/code/api', settings: 'parallel: 2' }), {
     'progress-cut:p1': { blocks: [E('api', 14), E('web', 12)], criticalPath: 'api → web, ~26 tasks' },
   })
   assert.deepEqual(has(labels, /:p1$/), ['progress-cut:p1', 'progress-review:p1', 'block-draft:api:p1', 'block-draft:web:p1'])
   assert.deepEqual(has(labels, /:p2$/).sort(), ['block-review:api:p2', 'block-review:web:p2', 'progress-cut:p2', 'progress-review:p2'])
   const cut = calls[0].params
-  assert.deepEqual([cut.repoHint, cut.settings, cut.weighed], ['~/code/api', 'land: split', '{}'])
+  assert.deepEqual([cut.repoHint, cut.settings, cut.weighed], ['~/code/api', 'parallel: 2', '{}'])
   assert.equal(result.stopReason, 'converged')
   assert.equal(result.commitMessage.split('\n')[2], '- Blocks: 2 (0 at the start), 6 tasks; 2 drafted')
 })

@@ -41,10 +41,10 @@ A plan is **versioned** when `git -C <plan dir> rev-parse --is-inside-work-tree`
 
 ````markdown
 ---
-land: combined      # combined: each repo's blocks merge into one {plan} branch | split: every block branch is a deliverable
 blocking: false     # true: a block starts only when the deliverables it depends on are merged into base
 parallel: 0         # max concurrent blocks; 0 = no cap, 1 = sequential
-review: high        # effort of the per-task code-review
+task-review: false  # code-review of every task before its commit
+block-review: true  # review-flow over each block before it lands
 final-review: true  # review-flow over each deliverable
 mr: true            # push each deliverable and open a draft MR/PR
 ---
@@ -86,11 +86,11 @@ graph TD
 - `api:src/routes.py` is shared by payments and cart: each adds its own routes and changes no other line.
 ````
 
-- **Frontmatter**: the only home of a plan's settings. Every key is optional and defaults to the value shown. `references/blocks.md` defines `land` and `blocking`.
+- **Frontmatter**: the only home of a plan's settings. Every key is optional and defaults to the value shown. `references/blocks.md` defines `blocking` and how blocks land.
 - **Repos**: one row per repository the plan changes.
   - `repo`: the short name that blocks and task paths use.
   - `base`: the branch deliverables merge into. It differs per repo.
-  - `branch`, `worktree`: the combined `{plan}` branch and its worktree. Leave both empty under `land: split`.
+  - `branch`, `worktree`: the `{plan}` branch, which the repo's blocks merge into, and its worktree.
   - `check`: the command that runs the repo's whole test suite from a worktree's root. A run executes it on every tip that blocks fork from or that is published. An empty cell or absent column means the repo has no check.
 - **Blocks**: one row per block, in no required order. `finished` is the date the block became `done`, as `YYYY-MM-DD`: empty before then, and kept when the block becomes `merged`. `status` is one of:
   - `todo`: not started.
@@ -100,7 +100,7 @@ graph TD
 - **Worktrees**: one row per block per repo it changes, written before the run; the worktrees themselves are created on demand.
   - Branch is `{plan}-{block}`.
   - Worktree is `~/worktrees/<repo path below ~/code>/<branch>`, or `~/worktrees/<repo directory name>/<branch>` for a repo outside `~/code`.
-  - A one-block plan under `land: combined` works directly on the `{plan}` branch, so its row repeats the Repos row.
+  - A one-block plan works directly on the `{plan}` branch, so its row repeats the Repos row.
 - **Dependencies**: the only statement of block order. Every block is a node, isolated ones included. `a --> b` means b cannot be built without a's code (`references/blocks.md` § Edges). No cycles.
 - **Rules**: optional. They bind every task of every block. A file that two unordered blocks both write is named here, as the example shows (`references/blocks.md` § Edges).
 
@@ -154,7 +154,7 @@ Each file has one writer at a time, so nothing in a plan directory is ever merge
 | `PROGRESS.md` | the main session; the `progress-cut` and `progress-review` steps of `create progress` and `refine progress`, each while it runs |
 | `blocks/<name>.md` | the block's own workflow agents while one runs on it; the `progress-cut`, `progress-review` and `spec-apply` (citations only) steps of `create progress` and `refine progress`, each while it runs; `refine spec` (citations only) while it runs; otherwise the main session |
 | `PRD.md` | the user; the main session under `create prd` and `update prd` |
-| a block's worktrees | the block's run agents |
+| a block's worktrees | the block's run agents, then the agents of its block review |
 
 - In `refine progress`, a block's draft, review and compact agents run one after another, and `progress-cut`, `progress-review` and `spec-apply` each run with no other agent live, so every file still has one writer at a time.
 - A run agent writes only its block file and its block's worktrees. When what it built diverges from the spec, it records that in the block's Log; the main session folds it into `SPEC.md` when the block finishes.

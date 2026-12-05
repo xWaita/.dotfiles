@@ -1,6 +1,6 @@
 ---
 name: ralph
-description: Plan and run development as ralph loops — a SPEC.md spec, a PROGRESS.md index of blocks forming a dependency DAG, and one task checklist per block under blocks/, each block implemented in its own worktrees by fresh-context agents with a review before every commit; plus an optional PRD.md that summarises the plan for stakeholders. Holds the plan conventions (the spec/implementation split, cutting blocks, task decomposition and sizing) and the workflows that refine and run a plan. Trigger when working with SPEC.md, PRD.md, PROGRESS.md, a blocks/ checklist, a plan under ~/.claude/ralph/ or ~/.claude/plans/, "ralph", or when planning or scoping an AI-agent project. Run /ralph followed by create spec, change, refine spec, create progress, refine progress, create prd, update prd, run, status, review or compact, in free text.
+description: Plan and run development as ralph loops — a SPEC.md spec, a PROGRESS.md index of blocks forming a dependency DAG, and one task checklist per block under blocks/, each block implemented in its own worktrees by fresh-context agents and reviewed before it lands; plus an optional PRD.md that summarises the plan for stakeholders. Holds the plan conventions (the spec/implementation split, cutting blocks, task decomposition and sizing) and the workflows that refine and run a plan. Trigger when working with SPEC.md, PRD.md, PROGRESS.md, a blocks/ checklist, a plan under ~/.claude/ralph/ or ~/.claude/plans/, "ralph", or when planning or scoping an AI-agent project. Run /ralph followed by create spec, change, refine spec, create progress, refine progress, create prd, update prd, run, status, review or compact, in free text.
 argument-hint: "[create spec | change | refine spec | create progress | refine progress | create prd | update prd | run | status | review | compact] [plan] [details]"
 ---
 
@@ -10,7 +10,7 @@ argument-hint: "[create spec | change | refine spec | create progress | refine p
 
 Arguments: $ARGUMENTS
 
-A ralph plan is a spec plus blocks of tasks. Each task is implemented by one fresh agent and reviewed, fixed and committed by a second; blocks run in parallel in their own worktrees; a main session schedules them. Invoke the **`ai-md`** skill: plan documents have no reader but an agent. The exception is `PRD.md`, which is written for people (`references/prd.md`).
+A ralph plan is a spec plus blocks of tasks. Each task is implemented and committed by one fresh agent; blocks run in parallel in their own worktrees, and each is reviewed before it lands; a main session schedules them. Invoke the **`ai-md`** skill: plan documents have no reader but an agent. The exception is `PRD.md`, which is written for people (`references/prd.md`).
 
 A verb below acts only when the user typed `/ralph …` or asked for that verb in their own words. Loaded any other way — because a plan file was touched, or from another skill — this skill is conventions only: read the references the work needs, start no workflow, and commit nothing.
 
@@ -25,11 +25,11 @@ A verb below acts only when the user typed `/ralph …` or asked for that verb i
 - **One home per decision.** A task cites what the spec states and pins only what it does not; a fact two blocks share is stated by the block that produces it. A copy is a second thing to keep right.
 - **The spec stays current; finished blocks are history.** A block is dated when it is done. From then on its file is never edited and may differ from the spec. Once every block is finished, keeping the spec current comes first.
 - **Plans are ephemeral.** Durable knowledge moves into code, CLAUDE.md and skills; nothing durable cites a plan directory.
-- **One task is one context, one commit, one review.** Its size is bounded below by the cold start and by what a review can judge, and above by fitting the work and its review-and-fix in one window each.
+- **One task is one context and one commit.** Its size is bounded below by the cold start and by what its proof can judge, and above by fitting the work in one window.
 - **Proof before tick.** Each task names a command that fails before it and passes after. Each repo names a `check`, its whole test suite, which must pass on every tip that blocks fork from or that is published.
 - **Blocks exist for isolation, not organisation.** A block earns its worktrees by shortening the schedule, and a cut is judged as a schedule, never one block at a time.
 - **One loop shape for every size.** A small adhoc change is one block of a few tasks; a programme is many blocks. Scale by composing blocks, never by adding workflow variants. Below one task, skip ralph and make the change inline.
-- **No agent grades its own work.** Code and plans are both reviewed by an agent that did not write them, and every commit is reviewed before it lands.
+- **No agent grades its own work.** Code and plans are both reviewed by an agent that did not write them, and every block is reviewed before it lands.
 - **Review points are fixed by the workflow, not chosen in the moment.** That is what makes unattended commits acceptable at any task size.
 - **Unattended loops never decide intent.** A fix that drops a capability, replaces a chosen design, costs a migration or trades one cost for another is reported as a question.
 - **Loops converge, they do not perfect.** A loop stops when a round fixes nothing fresh at Medium or above; caps are backstops, not targets.
@@ -55,8 +55,9 @@ Review points, each by an agent that did not write the work:
 | Block structure | the `progress-review` step of `refine progress`, never the agent that cut it; a later pass's `progress-cut` re-judges the split |
 | Block checklists | the `block-review` step of `refine progress`, in the pass after the draft |
 | Spec fixes made by `refine progress` | the next review of each block they affect; all are listed for the user |
-| Every task | a fresh agent: `/code-review` and the `testing` check, before the commit |
-| Every deliverable | `review-flow` over its whole diff |
+| Every task, under `task-review` | a fresh agent: `/code-review` and the `testing` check, before the commit |
+| Every block, under `block-review` | `review-flow` over the block's own diff, before it lands |
+| Every deliverable, under `final-review` | `review-flow` over its whole diff |
 
 ## Plan resolution
 
@@ -81,7 +82,7 @@ The request is free text. Its first words usually name the verb; otherwise route
 | `refine progress` | In passes over the whole plan: re-judge the block split, check the blocks against each other, draft, review, fix and compact every block's checklist, and fix mechanical spec defects, until converged |
 | `create prd` | Write `PRD.md`, the stakeholder summary of the plan, from the spec |
 | `update prd` | Bring `PRD.md` back in step with the spec |
-| `run` | Implement: one workflow per runnable block, landing each as it finishes |
+| `run` | Implement: one workflow per runnable block, reviewing and landing each as it finishes |
 | `status` | Show where the plan stands |
 | `review` / `compact` | One pass of the plan correctness review, or of plan compaction |
 

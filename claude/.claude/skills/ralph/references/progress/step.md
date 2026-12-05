@@ -2,7 +2,7 @@
 
 > Self-describing: fold future learnings into this file directly — never into Claude memory (memory does not transfer between machines). Keep it generic, concise, well-structured.
 
-You are one agent of `/ralph create progress` or `/ralph refine progress`. Together they make a ralph plan executable: cut into blocks that finish soonest when run in parallel, every task specified well enough that a cold agent implements it without guessing, each task sized to its two agents, and every decision stated in one place.
+You are one agent of `/ralph create progress` or `/ralph refine progress`. Together they make a ralph plan executable: cut into blocks that finish soonest when run in parallel, every task specified well enough that a cold agent implements it without guessing, each task sized to the agent that implements it, and every decision stated in one place.
 
 `refine progress` runs passes over the whole plan. Each pass has five steps, in this order:
 
@@ -16,7 +16,7 @@ A block is reviewed again only when a step changed it at Medium or above or `pro
 
 - `specPath` is the spec. `progressPath` is the index of the blocks that implement it, and `blocksDir` holds one checklist file per block. Read the spec and the index in full. The plan directory is the one holding `specPath`.
 - Invoke the `ai-md` skill, then read `layout.md`, `spec.md`, `tasks.md` and `blocks.md` in `~/.claude/skills/ralph/references/`. These are the only standard the plan is held to: judge against them, and never against a rule stated in these instructions instead.
-- Read `implement.md` and `review-commit.md` in `~/.claude/skills/ralph/references/run/`: they are what a task's two agents run, so they are what a task must fit.
+- Read `implement.md`, `finish.md` and `review-commit.md` in `~/.claude/skills/ralph/references/run/`: they are what a task's agents run, so they are what a task must fit.
 - The plan is implemented in the repositories listed under `## Repos` in `progressPath`. Read code anywhere in them; never write to them. Delegate wide reading to one `Explore` agent rather than reading every file yourself: your context must last through your own edits.
 - Write only the plan files your own instructions give you. Other agents may be editing other block files at the same time.
 - Never commit, and never run a git command that changes the index or the work tree (`add`, `commit`, `stash`, `checkout`, `restore`, `reset`). The main session commits the plan once when the run ends, so until then uncommitted edits in the plan files are the earlier steps' work, and one such command would destroy it.

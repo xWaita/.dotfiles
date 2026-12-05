@@ -27,7 +27,7 @@ Every step takes the same explicit `target`, and it must still mean the same cod
 
 `repoDir` is where the target lives and where the loop commits:
 
-- the directory a caller passes, such as a deliverable's worktree from `/ralph run`;
+- the directory a caller passes, such as a worktree from `/ralph run`;
 - else `git rev-parse --show-toplevel` of a versioned plan's directory, for a plan target;
 - else the plan directory itself, for an unversioned plan;
 - else `git rev-parse --show-toplevel` of the working directory.
@@ -54,6 +54,7 @@ Read `scripts/review-flow.js` from this skill's directory and pass its text as `
 - `versioned` is false only for an unversioned plan.
 - `languages` lists the language skills whose files the target adds or changes: `python` for `.py` and `pyproject.toml`, `rust` for `.rs` and `Cargo.toml`. Read the files from `git -C <repoDir> diff --name-only` over the target, or from the paths. It is empty on a plan and when no file matches.
 - `maxRounds` is `--rounds N`, default 100.
+- `context` is a calling skill's note on where the target's design intent is recorded, such as `/ralph run`'s for a block. Every step receives it. Omit it when no caller supplies one.
 
 ### Each round
 
