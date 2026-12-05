@@ -12,8 +12,15 @@ Structure the checklist as phases of features, each feature a working unit inclu
 - Every decision has one home, so a task handles a fact by the first of these that fits:
   1. **The spec states it: cite it.** The `Spec:` line names the section and the identifiers the task builds, and the task never restates them. A copy drifts from its source, and the implementing agent reads the cited section anyway.
   2. **The spec should state it and does not: it is a spec defect.** That covers behavior a user or outside consumer sees, a persisted or wire data shape, an external API and an invariant the design relies on. Until the spec states it, the task that produces the fact pins an answer marked `(provisional)`, so the plan is never without one; then the citation replaces the pin.
-  3. **Anything else: pin it.** Exact file paths, private symbols and their signatures, where new code attaches to existing code, existing utilities to reuse with their paths, and where the tests go. The implementing agent cannot ask a follow-up question, so anything left unstated is guessed silently. Exception: a decision the existing code already settles unambiguously need not be pinned.
-- A task that uses another block's output names it as the producing block's task does (`references/blocks.md` § Interfaces).
+  3. **The implementing agent cannot decide it well alone: pin it.** That agent cannot ask a question, so the task states a fact when one of these holds:
+     - **It crosses the task.** Another task or block names it: a file path, a symbol a later task calls, a fixture. Two agents must agree on it.
+     - **It attaches to existing code.** Where the new code hooks in and which existing utility to reuse, with their paths.
+     - **It is a trap.** A fact about existing code or a library that contradicts the obvious approach, and that the task's proof would not catch.
+  4. **Anything else belongs to the implementing agent: leave it out.** A private helper and its signature, a control-flow or concurrency mechanism, a data structure internal to one file, how a test arranges its case. That agent has the code in front of it and a proof to run. The plan's author has neither, so a pinned implementation is an unverified one. A decision the existing code already settles is never pinned either.
+- A task that uses another block's output names it as `references/blocks.md` § Interfaces says.
+- A pin states the decision. It carries a reason, in one clause, only where the agent would otherwise undo it, and never the defect a review found.
+- A task's tests are the test file and one line per case that the spec's own test section does not list, naming the bug the case catches.
+- A top-level task is at most 250 words; `python3 ~/.claude/skills/ralph/scripts/plan.py size <plan dir>` prints each unticked task over that. Cut from such a task what rule 4 leaves out. When it is still over, it is over the ceiling: split it (§ Task sizing).
 - Name the command or test that proves each task done. It must fail while the task is unimplemented, or it proves nothing.
 - Mark an ordering dependency only where one really exists.
 - Include steps for setting up infra shared by related tasks (e.g. test helpers for tasks that implement similar API methods).

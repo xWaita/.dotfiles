@@ -22,7 +22,7 @@ A block is reviewed again only when a step changed it at Medium or above or `pro
 - Never commit, and never run a git command that changes the index or the work tree (`add`, `commit`, `stash`, `checkout`, `restore`, `reset`). The main session commits the plan once when the run ends, so until then uncommitted edits in the plan files are the earlier steps' work, and one such command would destroy it.
 - When the file you are to write already holds part of your own step's work, an earlier attempt at your step died: build on that work rather than rewriting it.
 - A block whose status is `running`, `done` or `merged` is frozen: never edit its file, move a task into or out of it, or change its rows or edges. A `done` or `merged` block is finished per `layout.md`: read what it covers from the code.
-- `python3 ~/.claude/skills/ralph/scripts/plan.py citations <plan dir>` prints one line per citation that the spec no longer resolves. `… plan.py schedule <plan dir>` prints each block's task counts, its wait and the critical path. Take every count of top-level tasks you report from the `tasks` that `schedule` prints: the loop compares the counts that different agents report.
+- `python3 ~/.claude/skills/ralph/scripts/plan.py citations <plan dir>` prints one line per citation that the spec no longer resolves. `… plan.py size <plan dir>` prints one line per unticked task over the word budget of `tasks.md` § Tasks. `… plan.py schedule <plan dir>` prints each block's task counts, its wait and the critical path. Take every count of top-level tasks you report from the `tasks` that `schedule` prints: the loop compares the counts that different agents report.
 
 ## What you report
 
@@ -41,5 +41,5 @@ Each list below exists in your report only when your instructions name it.
 - Check every finding against the plan and the code, and drop what you cannot point at.
 - Rate each per `~/.claude/skills/common/rating.md`, as plan mechanics.
 - `ledger` lists every finding earlier passes returned on what you review. Mark a finding `fresh` false when the ledger already holds it, however reworded. The loop reviews your subject again only for a fresh Medium-or-higher finding you fixed. Lows are fixed but never extend the run: each review finds a different part of what is wrong, so a long checklist always has a Low tail.
-- An earlier fix is settled. Never revert or re-shape one because you would have written it differently: two passes disagreeing about a shape undo each other forever. Rewrite an earlier fix only when the code or the spec proves it wrong, and name the line that does.
+- An earlier fix is settled. Never revert or re-shape one because you would have written it differently: two passes disagreeing about a shape undo each other forever. Rewrite an earlier fix only when the code or the spec proves it wrong, and name the line that does. Deleting text that `tasks.md` § Tasks keeps out of a task is no such rewrite, whichever pass wrote it.
 - Fix every real finding, whatever its severity. A fix in an intent-question class gets outcome `question`.

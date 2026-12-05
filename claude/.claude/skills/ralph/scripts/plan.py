@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Print a ralph plan's schedule, or list its spec citations that no longer resolve.
+"""Print a ralph plan's schedule, or list its broken spec citations or its oversized tasks.
 
-    plan.py schedule <plan dir>    JSON: per block its task counts, wait and finish; the critical path
+    plan.py schedule <plan dir>    JSON: per block its task counts, weight, wait and finish; the critical path
     plan.py citations <plan dir>   one line per broken citation; exit 1 when any is printed
+    plan.py size <plan dir>        one line per unticked task over the word budget; exit 1 when any is printed
 
 The formats read here are the ones references/layout.md defines.
 """
@@ -16,6 +17,10 @@ import sys
 from pathlib import Path
 
 _FINISHED = frozenset({"done", "merged"})
+# A block's review, merge and check run, in tasks (references/blocks.md § Cutting).
+_BLOCK_OVERHEAD = 3
+# The word budget of one top-level task (references/tasks.md § Tasks).
+_TASK_WORDS = 250
 _TASK = re.compile(r"^- \[([ xX])\] ")
 _HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 _FENCE = re.compile(r"^\s*(```|~~~)")
@@ -38,6 +43,10 @@ class Block:
     @property
     def finished(self) -> bool:
         return self.status in _FINISHED
+
+    @property
+    def weight(self) -> int:
+        return self.open + _BLOCK_OVERHEAD if self.open else 0
 
 
 @dataclasses.dataclass(slots=True, frozen=True)
@@ -112,7 +121,7 @@ def read_blocks(plan: Path) -> list[Block]:
 
 
 def schedule(blocks: list[Block]) -> dict[str, Slot]:
-    """Place each block after the heaviest chain it depends on, weighing a block by its unticked tasks."""
+    """Place each block after the heaviest chain it depends on, weighing a block by `Block.weight`."""
     by_name = {b.name: b for b in blocks}
     slots: dict[str, Slot] = {}
     visiting: list[str] = []
@@ -125,7 +134,7 @@ def schedule(blocks: list[Block]) -> dict[str, Slot]:
         visiting.append(name)
         wait = max((place(dep).finish for dep in by_name[name].depends_on), default=0)
         visiting.pop()
-        slots[name] = Slot(wait, wait + by_name[name].open)
+        slots[name] = Slot(wait, wait + by_name[name].weight)
         return slots[name]
 
     for block in blocks:
@@ -206,6 +215,26 @@ def broken_citations(plan: Path) -> list[str]:
     return problems
 
 
+def oversized_tasks(plan: Path) -> list[str]:
+    """List, as `file:line: problem`, the unticked top-level tasks of unfinished blocks over the word budget."""
+    problems = []
+    for block in read_blocks(plan):
+        path = plan / "blocks" / f"{block.name}.md"
+        if block.finished or not path.exists():
+            continue
+        lines = path.read_text().splitlines()
+        for start, line in enumerate(lines):
+            if not (task := _TASK.match(line)) or task[1] != " ":
+                continue
+            end = next(
+                (i for i in range(start + 1, len(lines)) if _TASK.match(lines[i]) or lines[i].startswith("#")),
+                len(lines),
+            )
+            if (words := sum(len(line.split()) for line in lines[start:end])) > _TASK_WORDS:
+                problems.append(f"blocks/{path.name}:{start + 1}: {words} words, over {_TASK_WORDS}")
+    return problems
+
+
 def _print_schedule(plan: Path) -> int:
     blocks = read_blocks(plan)
     slots = schedule(blocks)
@@ -217,6 +246,7 @@ def _print_schedule(plan: Path) -> int:
                 "status": b.status,
                 "tasks": b.tasks,
                 "open": b.open,
+                "weight": b.weight,
                 "dependsOn": list(b.depends_on),
                 "wait": slots[b.name].wait,
                 "finish": slots[b.name].finish,
@@ -230,20 +260,32 @@ def _print_schedule(plan: Path) -> int:
     return 0
 
 
-def _print_citations(plan: Path) -> int:
-    problems = broken_citations(plan)
+def _print_problems(problems: list[str]) -> int:
     print("\n".join(problems), end="\n" if problems else "")
     return 1 if problems else 0
+
+
+def _print_citations(plan: Path) -> int:
+    return _print_problems(broken_citations(plan))
+
+
+def _print_size(plan: Path) -> int:
+    return _print_problems(oversized_tasks(plan))
 
 
 def main() -> int:
     """Run the subcommand named on the command line and return its exit status."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["schedule", "citations"])
+    commands = {
+        "schedule": _print_schedule,
+        "citations": _print_citations,
+        "size": _print_size,
+    }
+    parser.add_argument("command", choices=list(commands))
     parser.add_argument("plan", type=Path, help="the plan directory, holding SPEC.md and PROGRESS.md")
     args = parser.parse_args()
     try:
-        return {"schedule": _print_schedule, "citations": _print_citations}[args.command](args.plan.expanduser())
+        return commands[args.command](args.plan.expanduser())
     except (PlanError, FileNotFoundError) as e:
         print(f"plan.py: {e}", file=sys.stderr)
         return 2

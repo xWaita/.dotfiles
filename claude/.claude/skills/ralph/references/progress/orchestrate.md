@@ -67,10 +67,10 @@ The run returns `{stopReason, commitMessage, passes, blocks, questions, specDefe
    - **Questions** (`questions`): decisions the loop would not make. After settling them, by hand or with `/ralph change`, rerun `refine progress` naming the blocks the answers touch.
    - **Spec defects** (`specDefects`): defects reported and not yet handled, which happens only under `cut` and `cap`. The next `refine progress` handles them.
    - **Spec fixes** (`specFixes`): every edit the loop made to the spec, with what it said before, what it says now and the evidence. Each is the user's to overrule.
-   - **Cut changes** (`cuts`): every block split, merged, added or removed, with the critical path and waits before and after.
+   - **Cut changes** (`cuts`): every block split, merged, added or removed, with the critical path before and after.
    - **Progress-review fixes** (`progressFixes`): what changed in the edges, the rows and between blocks.
    - **Flagged** (`flagged`): passages compaction was unsure about and kept.
-5. The output of `python3 scripts/plan.py citations <plan dir>` when it prints anything. Unless the stop reason is `cut`, also the schedule from `python3 scripts/plan.py schedule <plan dir>`: blocks with their task counts, and the critical path.
+5. The output of `python3 scripts/plan.py citations <plan dir>` and of `python3 scripts/plan.py size <plan dir>`, each when it prints anything. Unless the stop reason is `cut`, also the schedule from `python3 scripts/plan.py schedule <plan dir>`: blocks with their task counts, and the critical path.
 
 When the stop reason is `cut`, `converged` or `cap`, commit per § 5.
 

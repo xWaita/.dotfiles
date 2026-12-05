@@ -20,7 +20,7 @@ A verb below acts only when the user typed `/ralph …` or asked for that verb i
 - **The main session orchestrates and stays small.** It schedules, merges, gates and reports; agents read the spec and the code.
 - **One writer per file.** It removes every merge problem inside the plan directory.
 - **One home per setting.** A setting is a frontmatter key of `PROGRESS.md`; a request overrides it for one run and never writes it back. There are no command-line flags.
-- **The plan must be self-sufficient.** The implementing agent cannot ask a question; whatever is unstated is guessed silently.
+- **The plan must be self-sufficient, never exhaustive.** The implementing agent cannot ask a question, so the plan states what that agent cannot decide well alone: what to build, where it attaches, and what other tasks rely on. How to build it is that agent's decision, and a plan that makes it holds the code a second time, unverified.
 - **Spec and implementation are separate documents.** The spec states the target state and its invariants; block files state order and steps. The spec holds no history.
 - **One home per decision.** A task cites what the spec states and pins only what it does not; a fact two blocks share is stated by the block that produces it. A copy is a second thing to keep right.
 - **The spec stays current; finished blocks are history.** A block is dated when it is done. From then on its file is never edited and may differ from the spec. Once every block is finished, keeping the spec current comes first.

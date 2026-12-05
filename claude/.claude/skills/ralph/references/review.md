@@ -31,7 +31,8 @@ When a hole's fix would need a decision about a capability, classify it per `~/.
 
 Check the plan against the conventions loaded above. Report a violation only where it changes what gets built:
 
-- a task an agent cannot execute without guessing
+- a task leaving open a decision that `tasks.md` § Tasks says to pin
+- a task pinning what `tasks.md` § Tasks leaves to the implementing agent
 - a spec item that the code does not hold yet and no task implements
 - a contradiction between spec and checklist
 - a task restating or pinning what the spec states, or citing a spec heading or identifier that does not resolve (`layout.md` § blocks/<name>.md)

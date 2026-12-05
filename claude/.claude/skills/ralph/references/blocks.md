@@ -6,25 +6,25 @@ When a plan is cut into blocks, how blocks depend on and agree with each other, 
 
 ## Cutting
 
-A block buys isolation: its own worktrees and branch, so it runs while other blocks run. It costs worktrees, a merge and a block review.
+A block buys isolation: its own worktrees and branch, so it runs while other blocks run. It costs worktrees, a block review, a merge and a `check` run on the tip it lands on: its **overhead**, counted as 3 tasks.
 
-Judge a cut as a schedule, never one block at a time. A block's weight is its unticked tasks. Its **wait** is the heaviest chain of blocks it depends on, and the **critical path** is the heaviest chain in the diagram: the plan cannot finish sooner than that. `python3 ~/.claude/skills/ralph/scripts/plan.py schedule <plan dir>` prints all three.
+Judge a cut as a schedule, never one block at a time. A block's weight is its unticked tasks plus its overhead; a block with no unticked task weighs nothing. A block's **wait** is the heaviest chain of blocks it depends on, and the **critical path** is the heaviest chain in the diagram: the plan cannot finish sooner than that. `python3 ~/.claude/skills/ralph/scripts/plan.py schedule <plan dir>` prints all three.
 
 - Default to one block. Cut a second only when it can proceed independently of the first.
-- Block overhead is the counterweight to the schedule. A cut that shortens neither the critical path nor any block's wait buys nothing: work that is merely a different topic stays in one block, where task order already sequences it.
+- A cut is judged by the critical path alone. A shorter wait for a block off the critical path finishes nothing sooner, and each block a cut adds costs its overhead and the pins its edges need (§ Interfaces). Work that is merely a different topic stays in one block, where task order already sequences it.
 - Split the heaviest block on the critical path first, where it holds independent halves each large enough to run alone: several tasks, never one or two.
-- Narrow an edge before accepting the wait it sets:
+- Narrow an edge on the critical path before accepting the wait it sets:
   - when the tasks that produce what the dependent uses are a small part of the dependency, cut them into their own block, which both build on;
   - when the tasks that use it are a small part of the dependent, cut them into their own block, which runs after both.
 
-  Such a block is judged by the wait it removes, which must be several tasks, never by its own size: it may hold one or two tasks.
-- A thin block is merged into a neighbour only when the merge lengthens neither the critical path nor any block's wait. A thin block that others depend on is the cut working: merged into a large block, it makes its dependents wait on work they do not need.
+  Such a block may hold one or two tasks: what counts is that it shortens the critical path by several.
+- A thin block is merged into a neighbour unless the merge lengthens the critical path: merging saves a block's overhead and the pins of an edge.
 - Under `parallel: 1` blocks run one at a time and no cut shortens the schedule.
 - A repository boundary is a common cut, not a required one. A change tightly coupled across two repos is one block spanning both, with one worktree per repo.
 - Two blocks so coupled that one cannot be reviewed or proven without the other's unmerged code are one block.
 - A cut is re-judged whenever block weights move, not only when it is first made. A re-cut costs a full review of every block it touches, so its bar is higher:
-  - a split must shorten the critical path or some block's wait by several tasks, never one or two;
-  - a merge or a removal must lengthen neither.
+  - a split must shorten the critical path by several tasks, never one or two;
+  - a merge or a removal must not lengthen it.
 
   While the weights stand still, no re-cut therefore undoes another.
 - Only a `todo` block holding no ticked task is split, merged or removed: a ticked task's code already sits on that block's branch.
@@ -46,7 +46,8 @@ A fact that one block's tasks state and another block's tasks must match (a unit
 
 - A fact the spec states is cited by both blocks and stated by neither.
 - A fact that is not spec and that every block needs sits in `PROGRESS.md`'s `## Rules`.
-- Any other fact belongs to the block that produces it: the task that writes the file or symbol pins it, and a consuming block names it exactly as that task does. Where the two differ, the producing block's checklist wins and the consumer conforms.
+- Any other fact belongs to the block that produces it. The task that writes the file or symbol pins what crosses the edge: what a consumer relies on, never the rest of the file.
+- A consuming task names the producing block and what it uses, in words, and never restates a signature. Its block forks from a tip that holds the producer's code (§ Landing), so its agent reads the names there. Where a consumer's wording and the producer's pin differ, the producer's stands.
 - Two blocks with no path between them have no producer for a fact they share. It belongs in the spec or in `## Rules`, or the blocks need an edge.
 
 ## Landing
