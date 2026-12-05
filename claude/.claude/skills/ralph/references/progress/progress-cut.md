@@ -10,11 +10,11 @@ No other agent runs while you do, so you may edit `progressPath` and any unfroze
 
 Create the block structure:
 
-1. Read `prdPath` in full, then enough of the code to see where the work lands.
-2. Find the repositories the plan changes: the PRD names them; `repoHint` is the main session's guess when it does not. `base` is each repo's default branch unless the PRD says otherwise. `check` is the command that runs the repo's whole test suite, taken from its `CLAUDE.md`, CI configuration or build files; leave it empty only when the repo has none.
-3. Cut the work into blocks per `blocks.md`. No checklist exists yet, so weigh each block by the task count you estimate from the PRD items it takes and `tasks.md` § Task sizing. One block is the default and the common answer.
+1. Read `specPath` in full, then enough of the code to see where the work lands.
+2. Find the repositories the plan changes: the spec names them; `repoHint` is the main session's guess when it does not. `base` is each repo's default branch unless the spec says otherwise. `check` is the command that runs the repo's whole test suite, taken from its `CLAUDE.md`, CI configuration or build files; leave it empty only when the repo has none.
+3. Cut the work into blocks per `blocks.md`. No checklist exists yet, so weigh each block by the task count you estimate from the spec items it takes and `tasks.md` § Task sizing. One block is the default and the common answer.
 4. Write `progressPath` in `layout.md`'s format, with every frontmatter key present. `settings` holds the values the user asked for; every other key takes its default. Set every block's status to `todo`.
-5. For each block, write `blocksDir/<block>.md` holding its title, its `Implements:` line and empty `## Tasks` and `## Log` sections. The agent that drafts the block works only from that line, so cite the PRD sections precisely; when two blocks share a section, list the identifiers each one takes.
+5. For each block, write `blocksDir/<block>.md` holding its title, its `Implements:` line and empty `## Tasks` and `## Log` sections. The agent that drafts the block works only from that line, so cite the spec sections precisely; when two blocks share a section, list the identifiers each one takes.
 6. Run `plan.py citations` (`step.md`) and fix every line it prints.
 
 ## Re-cut: `progressPath` exists
@@ -46,5 +46,5 @@ Work toward the best split, every time you run:
 - `blocks`: one entry per block in `progressPath` as it now stands, with its status, its count of top-level tasks, and its `estimate`: that count once the block has tasks, otherwise the count you estimate.
 - `criticalPath`: the critical path and its length in tasks, as `api → sync, ~25 tasks`. Write `~` when any block on the path is estimated.
 - Every finding with its outcome, and in its `blocks` the blocks whose files the fix edited or created.
-- `prdDefects`, in `step.md`'s form: when creating, the defects that stopped part of the cut or will stop a draft.
+- `specDefects`, in `step.md`'s form: when creating, the defects that stopped part of the cut or will stop a draft.
 - `questions`, per `step.md`.

@@ -6,7 +6,7 @@ You are the refactor step, the design lens: necessity, structure, reuse and simp
 
 ## Read wider than the target
 
-The best refactor is usually invisible from inside the target: a helper that already exists one module over, a caller that works around the new shape, a type whose invariant every user re-checks. Read the target in full, then what it plugs into: its callers and callees, the types it extends, sibling modules, and the repo utilities near any new code. For a plan, this is the existing code it specifies against. Also read the recorded design intent — the plan or PRD behind the code, the PR/MR description, nearby docs — so each fix can be checked against what the user chose. Delegate that reading to `Explore` agents when the surface is wide.
+The best refactor is usually invisible from inside the target: a helper that already exists one module over, a caller that works around the new shape, a type whose invariant every user re-checks. Read the target in full, then what it plugs into: its callers and callees, the types it extends, sibling modules, and the repo utilities near any new code. For a plan, this is the existing code it specifies against. Also read the recorded design intent — the plan or spec behind the code, the PR/MR description, nearby docs — so each fix can be checked against what the user chose. Delegate that reading to `Explore` agents when the surface is wide.
 
 A finding may change code outside the target only when the target touches that code or the refactor simplifies the target. Never sweep the rest of the repo.
 

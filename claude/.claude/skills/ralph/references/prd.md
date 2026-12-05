@@ -2,23 +2,65 @@
 
 > Self-describing: fold future learnings into this file directly — never into Claude memory (memory does not transfer between machines). Keep it generic, concise, well-structured.
 
-What `PRD.md` holds and the design philosophy a plan is judged against. Read when writing, changing or reviewing a PRD.
+What a plan's `PRD.md` holds and how to write it. Read when creating or updating a PRD.
 
-## PRD.md
+## What it is
 
-- The PRD is the only home of the plan's behaviors, data shapes, public signatures and invariants; budget rationale at one sentence per invariant. A signature is public when a consumer outside the plan's code sees it. Block files cite these and never restate them (`tasks.md` § Tasks).
-- Make every normative unit citable: it defines an identifier a task can name (a symbol, field, endpoint, status code, config key), or opens with a short bold label where it defines none.
-- Separate spec from implementation: the PRD is architecture and spec only. Implementation order and steps go in the block files.
-- State the current target only. The PRD holds no history: a changed decision replaces the text it supersedes.
-- Keep the PRD current for as long as the plan lives. A change made with no block (`layout.md` § blocks/<name>.md) edits the PRD in the same piece of work, so the PRD never lags the code.
-- Spec the target state, not the first slice: the PRD covers every committed feature (see Design philosophy), including those this plan does not build, so the design accommodates them instead of hardening a shape later work must tear up. Mark each deferred item `Deferred:` inline, next to the surface it shapes; spec only what today's design depends on (data shapes, public signatures, invariants, extension points), never its internals. A deferred item is a constraint on this plan's design, never work for it.
-- When the design stores, moves or computes over data at scale, state the workload: volume and growth, hot paths, access pattern, retention, latency and memory targets. Pin each efficiency-relevant value the design depends on (format, codec, chunk or batch size, streaming vs loading); an unstated value ships as the library default.
-- Name every repository the plan changes, by path, where the PRD first mentions it. The block cut reads the repositories from there.
-- Upstream PRDs must not reference downstream/sibling packages whose tech choices are still open. The upstream describes its own public surface generically; the downstream PRD references the upstream.
-- Never cite a block name or a task id. Blocks cite PRD sections, never the reverse, so re-cutting or renumbering leaves the PRD untouched.
-- Block files cite the PRD by heading text and identifier (`layout.md` § blocks/<name>.md). An edit that renames or removes a cited heading or identifier repoints every citation in the unticked tasks and `Implements:` lines of unfinished blocks, in the same piece of work. `python3 ~/.claude/skills/ralph/scripts/plan.py citations <plan dir>` lists the citations an edit broke.
-- Plan directories are ephemeral — never cite one from durable artifacts (skills, package CLAUDE.md, code comments). Durable knowledge a plan produced belongs in those artifacts directly; point at reference implementations in code instead.
+- `PRD.md` tells stakeholders what is being built and why. Its reader is a person who does not read the code and reads the page once, so `ai-md` does not apply to it: the PRD opens with a summary, and it explains.
+- **Derived**: everything the PRD says about the solution comes from `SPEC.md`.
+- **Owns** only what the spec has no home for: the problem, who has it and why it matters now. Take those from the request and the project's docs, and ask the user for what they do not give. Never invent a motivation, a metric or a date.
+- **Never a source**: no agent takes a fact from the PRD and nothing cites it. A decision reached while writing the PRD goes into `SPEC.md` first, with `/ralph change`, and into the PRD from there.
 
-## Design philosophy
+## Shape
 
-- Design for the committed target state; add no surface for hypothetical cases. A feature is committed when the user has stated the intent to build it (this request, an existing plan or roadmap, project docs); anything else is hypothetical. Between designs that serve the committed state equally, recommend the simpler.
+These sections, in this order. Drop a section that would be empty.
+
+1. **Title and summary** — the plan's name as the H1, then two to four sentences that read alone: what is being built, for whom, and the outcome.
+2. **Problem** — who has it and what it costs them today, with evidence where there is some.
+3. **Goals and non-goals** — goals are outcomes a stakeholder can check. A non-goal names something a reader would otherwise assume is included.
+4. **Solution** — how it works at a high level, in a few paragraphs, with the architecture diagram.
+5. **Features** — one table:
+
+   | Feature | What it gives you | Scope |
+   |---|---|---|
+   | Saved carts | A cart survives closing the browser | This plan |
+   | Shared carts | Two people edit one cart | Later |
+
+   `Scope` is `This plan`, or `Later` for an item the spec marks `Deferred:`.
+6. **Risks and open questions** — what could change the scope. Each open question names who decides it.
+
+## Writing
+
+- The whole document reads in five minutes: about two pages, diagrams included.
+- Write in the stakeholder's vocabulary: capabilities and outcomes. Never a symbol, a signature, a file path, a block name or a task id. The exception is a name a stakeholder uses themselves, such as a command they type or a partner-facing endpoint.
+- One feature per capability a stakeholder would recognise. An internal mechanism folds into the feature it serves, or is left out.
+- Give a number only as the spec states it.
+- Write no status or schedule section: `/ralph status` reports progress, and such a section is stale after every task.
+
+## Diagrams
+
+Draw each diagram as Mermaid in a fenced block, so it renders wherever the file is viewed.
+
+- **Architecture** (`graph`): draw one when the solution has two or more components, or crosses a boundary to an external system or another team.
+  - A node is a component a stakeholder can name.
+  - An edge is labelled with what flows along it.
+  - New and changed components are styled apart from existing ones, with one line under the diagram saying which is which.
+  - Keep it to about twelve nodes; group components beyond that.
+
+  ```mermaid
+  graph LR
+    shopper([Shopper]) -->|adds items| web[Web shop]
+    web -->|saves the cart| carts[Cart service]:::new
+    carts -->|reserves stock| stock[Inventory]
+    classDef new stroke-width:3px
+  ```
+
+- **Main flow** (`sequenceDiagram`): draw one when the order of interactions between the actors is what the reader must understand.
+- Draw no diagram for a change inside one component: prose is clearer.
+- Every node and edge exists in the spec.
+
+## Updating
+
+- Read `SPEC.md` and `PRD.md` in full. Rewrite what the spec no longer supports, add what the spec gained, remove what it dropped, and redraw each diagram the change touches.
+- Keep the problem sections, and the existing wording wherever it still holds. Never regenerate the document: a reader of the previous version must find it changed only where the plan changed.
+- The PRD holds no changelog. Report what changed as a short list the user can forward.

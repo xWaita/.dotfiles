@@ -7,7 +7,7 @@ export const meta = {
   ],
 }
 
-// args: {prdPath, progressPath, blockPath: string (absolute), worktrees: [{repo, path}], review: string, maxTasks: number}
+// args: {specPath, progressPath, blockPath: string (absolute), worktrees: [{repo, path}], review: string, maxTasks: number}
 // The agents' instructions live in ../references/run/; this script only sequences them and checks what they report.
 const { maxTasks = 100, review = 'high', worktrees, ...plan } = args
 const REFS = '~/.claude/skills/ralph/references/run'

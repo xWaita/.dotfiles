@@ -20,7 +20,7 @@ Every step takes the same explicit `target`, and it must still mean the same cod
 - A branch: itself; it must be checked out in `repoDir`.
 - A commit range ("last commit", "since X"): `<base-sha>..HEAD`, with the base pinned to a full sha now — `HEAD~1` would drift as the loop commits. The end stays `HEAD`, so the loop's own commits fall inside the range.
 - A PR number (`gh pr view <n> --json headRefName`) or MR number (`glab mr view <n>`): its head branch, which must be checked out. Never pass the number on: code-review on a PR reviews the remote diff, which never sees this loop's unpushed commits.
-- Paths: as given. A plan is a paths target: a ralph plan directory (`PRD.md`, plus `PROGRESS.md` and `blocks/` when they exist; see `ralph/references/layout.md`), or the plan files themselves.
+- Paths: as given. A plan is a paths target: a ralph plan directory (`SPEC.md`, plus `PROGRESS.md` and `blocks/` when they exist; see `ralph/references/layout.md`), or the plan files themselves.
   - Inside a git work tree, a plan is versioned and its edits are committed.
   - Outside one, such as `~/.claude/ralph/<plan>/`, a plan is unversioned: its edits are made in place with no commits.
 - No target: the current branch. If that is the default branch, ask for a branch or paths and stop — "the uncommitted diff" is empty after the first commit.

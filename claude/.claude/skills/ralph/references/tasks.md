@@ -8,10 +8,10 @@ What a task in a block's checklist pins, and how large it is. Read when drafting
 
 Structure the checklist as phases of features, each feature a working unit including any required tests.
 
-- Every PRD item the block implements is implemented by some task, and every task traces back to a PRD item through its `PRD:` line (`references/layout.md` § blocks/<name>.md). Deferred items get no task; a task touching a surface a deferred item shapes must leave that item buildable without reworking the task's output.
+- Every spec item the block implements is implemented by some task, and every task traces back to a spec item through its `Spec:` line (`references/layout.md` § blocks/<name>.md). Deferred items get no task; a task touching a surface a deferred item shapes must leave that item buildable without reworking the task's output.
 - Every decision has one home, so a task handles a fact by the first of these that fits:
-  1. **The PRD states it: cite it.** The `PRD:` line names the section and the identifiers the task builds, and the task never restates them. A copy drifts from its source, and the implementing agent reads the cited section anyway.
-  2. **The PRD should state it and does not: it is a PRD defect.** That covers behavior a user or outside consumer sees, a persisted or wire data shape, an external API and an invariant the design relies on. Until the PRD states it, the task that produces the fact pins an answer marked `(provisional)`, so the plan is never without one; then the citation replaces the pin.
+  1. **The spec states it: cite it.** The `Spec:` line names the section and the identifiers the task builds, and the task never restates them. A copy drifts from its source, and the implementing agent reads the cited section anyway.
+  2. **The spec should state it and does not: it is a spec defect.** That covers behavior a user or outside consumer sees, a persisted or wire data shape, an external API and an invariant the design relies on. Until the spec states it, the task that produces the fact pins an answer marked `(provisional)`, so the plan is never without one; then the citation replaces the pin.
   3. **Anything else: pin it.** Exact file paths, private symbols and their signatures, where new code attaches to existing code, existing utilities to reuse with their paths, and where the tests go. The implementing agent cannot ask a follow-up question, so anything left unstated is guessed silently. Exception: a decision the existing code already settles unambiguously need not be pinned.
 - A task that uses another block's output names it as the producing block's task does (`references/blocks.md` § Interfaces).
 - Name the command or test that proves each task done. It must fail while the task is unimplemented, or it proves nothing.
@@ -23,7 +23,7 @@ Structure the checklist as phases of features, each feature a working unit inclu
 
 One task is one implementing agent, one reviewing agent, one `/code-review` and one commit in each repo it changes. Three forces set the size, and only the middle of that range satisfies all three.
 
-- **Floor — the restart.** Each agent starts cold and re-reads the PRD, the block file, and the code the task touches before writing a line. It pays that whatever the task's size, so a task that adds one struct field spends its whole context arriving. Merge it into the task that uses the field.
+- **Floor — the restart.** Each agent starts cold and re-reads the spec, the block file, and the code the task touches before writing a line. It pays that whatever the task's size, so a task that adds one struct field spends its whole context arriving. Merge it into the task that uses the field.
 - **Floor — the review.** The review is the only read the code gets before an unattended commit, and a diff with no caller and no test gives it nothing to judge against. A task must produce a change whose correctness is decidable from the diff.
 - **Ceiling — the arc.** The first agent implements, formats and tests; the second reviews, fixes every finding, re-tests, ticks and commits, all in one context that also has to hold the diff and the code around it. A task spanning many modules fills that window before the review-and-fix half, which is where the quality comes from.
 

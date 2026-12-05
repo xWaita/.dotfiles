@@ -1,6 +1,6 @@
 ---
 name: md-compact
-description: Tighten a markdown document in place without losing information — reorganize structure, cut redundancy, and simplify sentences that got convoluted across many edits. Use when the user says "compact / tighten / condense / trim / clean up / de-cruft this markdown / doc / README / notes / PRD", when a .md file has grown bloated or repetitive from iterative edits, or before committing docs. For plan files (PRD.md, PROGRESS.md, blocks/…, ~/.claude/ralph/…, ~/.claude/plans/…) it auto-layers the ralph plan conventions.
+description: Tighten a markdown document in place without losing information — reorganize structure, cut redundancy, and simplify sentences that got convoluted across many edits. Use when the user says "compact / tighten / condense / trim / clean up / de-cruft this markdown / doc / README / notes / spec / PRD", when a .md file has grown bloated or repetitive from iterative edits, or before committing docs. For plan files (SPEC.md, PROGRESS.md, blocks/…, ~/.claude/ralph/…, ~/.claude/plans/…) it auto-layers the ralph plan conventions.
 allowed-tools: [Read, Edit, Bash, Glob, Grep]
 ---
 
@@ -8,7 +8,7 @@ allowed-tools: [Read, Edit, Bash, Glob, Grep]
 
 Tighten the target markdown in place. **Compaction ≠ summarization: remove redundancy and disorder, never information.** Every fact in the original survives — it just lands in the right place, stated once, clearly. If no target is given, ask which file or infer it from the current conversation/diff.
 
-Invoke the **`ai-md`** skill first — it defines what the target should read like when you're done. It applies to every target, README and guide included; there is no human-audience exception.
+Invoke the **`ai-md`** skill first — it defines what the target should read like when you're done. It applies to every target, README and guide included; the only human-audience exception is the one § Plan files names.
 
 ## Three passes, macro → micro
 
@@ -46,7 +46,9 @@ The guard against many-edits entropy: a sentence that grew tangled across edits 
 
 ## Plan files
 
-When the target is `PRD.md`, `PROGRESS.md`, a block checklist under `blocks/`, anything under `~/.claude/ralph/`, or a plan file under `~/.claude/plans/`, also read `ralph/references/compact.md` and apply the conventions it names on top of the passes above. A full plan audit is `/ralph compact`.
+When the target is `SPEC.md`, `PROGRESS.md`, a block checklist under `blocks/`, anything under `~/.claude/ralph/`, or a plan file under `~/.claude/plans/`, also read `ralph/references/compact.md` and apply the conventions it names on top of the passes above. A full plan audit is `/ralph compact`.
+
+The exception is a ralph plan's `PRD.md`: its reader is a person, so neither `ai-md` nor the plan conventions apply to it. Compact it against `ralph/references/prd.md` instead.
 
 ## Report
 

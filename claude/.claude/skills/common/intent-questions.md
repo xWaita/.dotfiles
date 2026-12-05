@@ -6,7 +6,7 @@ Shared by the review skills. Before rating a finding, classify it by what its fi
 
 - **A mechanism only**: how the target delivers its capabilities, with every capability kept. Rate it as a finding.
 - **A capability**: something the system can do for its user, however few use it today. This is an intent question, never a rated finding, even when the target declares nothing about it. Only the user knows whether it is a requirement, and silence is no evidence, because compaction cuts rationale. Once the user drops the capability, the mechanisms that served only it become rated follow-ons.
-- **A design choice**: the fix replaces an approach the user chose, not just how that approach is implemented. Examples are merging services, swapping a library or storage engine, and redrawing module boundaries. Look for the choice wherever it is recorded: the plan or PRD behind the code, the PR/MR description, docs or ADRs, comments, scope lines in the target. This is an intent question even when every capability is kept, because the user already weighed it.
+- **A design choice**: the fix replaces an approach the user chose, not just how that approach is implemented. Examples are merging services, swapping a library or storage engine, and redrawing module boundaries. Look for the choice wherever it is recorded: the plan or spec behind the code, the PR/MR description, docs or ADRs, comments, scope lines in the target. This is an intent question even when every capability is kept, because the user already weighed it.
 - **A migration cost**: the fix's cost lands outside the change itself. Examples:
   - existing data, or an on-disk or wire format other readers use
   - a public API, signature or CLI change with callers outside the target
@@ -24,7 +24,7 @@ Per intent question, state what is at stake, its consumers today, what keeping i
 
 ```
 ## Intent questions
-- PRD.md:30 — keep <capability>? Consumers: <…>. Cost: <spec or code it carries, rounds that patched it>.
+- SPEC.md:30 — keep <capability>? Consumers: <…>. Cost: <spec or code it carries, rounds that patched it>.
 - src/store.py:12 — switch <chosen approach> to <alternative>? Consumers: <…>. Cost: <…>. Migration: <what moves, who must change>.
 ```
 

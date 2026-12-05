@@ -18,12 +18,14 @@ The files of a ralph plan, their formats and who may write each. Read by every a
 
 ```
 <plan dir>/
-  PRD.md            spec: target state only
+  SPEC.md            spec: target state only
   PROGRESS.md       index: settings, repos, blocks, worktrees, dependency diagram, plan-wide rules
   blocks/<name>.md  one block: scope, rules, task checklist, Log
+  PRD.md            optional: the plan summarised for stakeholders, derived from SPEC.md
 ```
 
 - Always this shape. A plan that needs no split is one block.
+- `PRD.md` exists only when the user asked for one, and is written for people (`prd.md`). Review, compaction and the loops never read or edit it.
 - `{plan}` is the plan directory's name. `{block}` is the block file's stem. Both are kebab-case, since they form branch names.
 - A **block** is one ralph loop: a task checklist implemented one task at a time in its own worktrees. Blocks form a DAG and unordered blocks run in parallel.
 
@@ -31,8 +33,8 @@ The files of a ralph plan, their formats and who may write each. Read by every a
 
 A plan is **versioned** when `git -C <plan dir> rev-parse --is-inside-work-tree` succeeds.
 
-- **Unversioned**: `~/.claude/ralph/{plan}/`, the default, for smaller straightforward work. Nothing there is committed, so `refine plan` keeps no checkpoints.
-- **Versioned**: any directory inside a git work tree, when the user names one, such as `<repo>/ralph/{plan}/`. `refine plan` commits its plan edits by path at each step. The main session commits the plan directory by path when `create progress` or `refine progress` ends, and when a block finishes.
+- **Unversioned**: `~/.claude/ralph/{plan}/`, the default, for smaller straightforward work. Nothing there is committed, so `refine spec` keeps no checkpoints.
+- **Versioned**: any directory inside a git work tree, when the user names one, such as `<repo>/ralph/{plan}/`. `refine spec` commits its plan edits by path at each step. The main session commits the plan directory by path when `create progress` or `refine progress` ends, and when a block finishes.
 - A one-block, one-repo plan may sit inside that block's worktree; its plan files then ride each task's commit. Any other plan must sit outside every block worktree: another block's ticks would dirty that tree and read as an interrupted task.
 
 ## PROGRESS.md
@@ -105,16 +107,16 @@ graph TD
 
 ```markdown
 # cart
-Implements: PRD §Cart API; §Cart page
+Implements: §Cart API; §Cart page
 
 ## Rules
 - <a fact several tasks of this block need, stated once>
 
 ## Tasks
 - [ ] **T1 — cart endpoints**
-  - PRD: §Cart API: `POST /cart/items`, `CartItem`; §Errors: `CartFull`
+  - Spec: §Cart API: `POST /cart/items`, `CartItem`; §Errors: `CartFull`
   - Files: `api:src/cart/routes.py`, `api:tests/test_cart_routes.py`
-  - Spec: <what the PRD does not state: private symbols, where the code attaches>
+  - Pin: <what the spec does not state: private symbols, where the code attaches>
   - Reuse: `api:src/db/session.py::get_session`
   - Proof: `api: uv run pytest tests/test_cart_routes.py`
 
@@ -123,22 +125,22 @@ Implements: PRD §Cart API; §Cart page
 - <carry-forward fact>
 ```
 
-- `Implements:` cites the PRD sections the block builds. Every in-scope PRD item is either already built or belongs to exactly one unfinished block.
-- A task's `PRD:` line cites what the task builds from the PRD; `references/tasks.md` says what a task cites and what it pins. Both lines use one grammar:
-  - `§` and a PRD heading's text verbatim, without its `#` marks. When two headings share that text, qualify it with its parent heading: `§Cart API > Errors`.
+- `Implements:` cites the spec sections the block builds. Every in-scope spec item is either already built or belongs to exactly one unfinished block.
+- A task's `Spec:` line cites what the task builds from the spec; `references/tasks.md` says what a task cites and what it pins. Both lines use one grammar:
+  - `§` and a spec heading's text verbatim, without its `#` marks. When two headings share that text, qualify it with its parent heading: `§Cart API > Errors`.
   - Optionally `: ` and the identifiers taken from that section, each in backticks and separated by commas. An identifier is a name the section itself uses, and it resolves when it occurs as a whole token under that heading, subsections included.
   - `; ` between sections.
 - `python3 ~/.claude/skills/ralph/scripts/plan.py citations <plan dir>` prints every citation in an unfinished block's `Implements:` line or unticked tasks that no longer resolves, and exits non-zero when it prints any.
 - `## Rules` is optional and binds every task in the block.
 - `## Tasks` is in priority order, highest at the top; tasks run one at a time. `references/tasks.md` defines what a task pins and how large it is.
-- Task ids (`T1`, `T2`, …) are local to the block file. Nothing outside the file cites one, the PRD included, so renumbering a block touches no other file.
+- Task ids (`T1`, `T2`, …) are local to the block file. Nothing outside the file cites one, the spec included, so renumbering a block touches no other file.
 - A path or proof carries a `repo:` prefix when the block changes more than one repo, and none otherwise. A path is relative to the repo root, and a proof runs from the root of that repo's worktree.
 - A ticked task is done and committed: never edit, merge or split it. Later tasks build on its code.
 - A block is complete when no unticked box remains. The main session then marks it `done`, with its `finished` date, in `PROGRESS.md`.
 - A **finished** block is one whose status is `done` or `merged`.
-  - Its file records what was built as of its `finished` date: never edit it, and never bring it back in step with the PRD, which keeps changing after that date.
+  - Its file records what was built as of its `finished` date: never edit it, and never bring it back in step with the spec, which keeps changing after that date.
   - What a finished block covers is read from the code, not from its checklist or its `Implements:` line.
-  - Work that a later PRD change needs goes into a new block or a `todo` block, never into a finished one.
+  - Work that a later spec change needs goes into a new block or a `todo` block, never into a finished one.
   - Once every block is finished, work that is well-scoped, contained and small (about what one or two tasks would hold) needs no block: make it inline, outside the loop.
 
 ## Write ownership
@@ -147,13 +149,14 @@ Each file has one writer at a time, so nothing in a plan directory is ever merge
 
 | File | Writer |
 |---|---|
-| `PRD.md` | the user and the main session; `refine plan` while it runs; the `prd-apply` step of `refine progress` while it runs |
+| `SPEC.md` | the user and the main session; `refine spec` while it runs; the `spec-apply` step of `refine progress` while it runs |
 | `PROGRESS.md` | the main session; the `progress-cut` and `progress-review` steps of `create progress` and `refine progress`, each while it runs |
-| `blocks/<name>.md` | the block's own workflow agents while one runs on it; the `progress-cut`, `progress-review` and `prd-apply` (citations only) steps of `create progress` and `refine progress`, each while it runs; otherwise the main session |
+| `blocks/<name>.md` | the block's own workflow agents while one runs on it; the `progress-cut`, `progress-review` and `spec-apply` (citations only) steps of `create progress` and `refine progress`, each while it runs; `refine spec` (citations only) while it runs; otherwise the main session |
+| `PRD.md` | the user; the main session under `create prd` and `update prd` |
 | a block's worktrees | the block's run agents |
 
-- In `refine progress`, a block's draft, review and compact agents run one after another, and `progress-cut`, `progress-review` and `prd-apply` each run with no other agent live, so every file still has one writer at a time.
-- A run agent writes only its block file and its block's worktrees. When what it built diverges from the PRD, it records that in the block's Log; the main session folds it into `PRD.md` when the block finishes.
+- In `refine progress`, a block's draft, review and compact agents run one after another, and `progress-cut`, `progress-review` and `spec-apply` each run with no other agent live, so every file still has one writer at a time.
+- A run agent writes only its block file and its block's worktrees. When what it built diverges from the spec, it records that in the block's Log; the main session folds it into `SPEC.md` when the block finishes.
 - `status` and `finished` are written only by the main session.
 
 ## Log
@@ -170,16 +173,16 @@ Skip:
 - "Implemented T3" or what was built: the checkbox and commit message cover it.
 - File-by-file changelogs: `git log -1 --stat` is authoritative.
 - Standard tooling behaviour (uv resolves workspaces, ruff reformats, pytest collects, etc.).
-- Restating the PRD or the task description.
+- Restating the spec or the task description.
 
 Keep:
 
 - Library/API gotchas a future agent would re-derive the hard way (e.g. `model_validator(mode="before")` mutates the dict before `frozen=True` takes effect).
 - Cross-task constraints surfaced mid-implementation (e.g. "T7 must repoint the notebooks importing `stats.utils.plot` to `plotting.*`").
-- Decisions that diverge from the PRD or override its mapping table. State what was built instead, so the main session can fold it into the PRD.
-- A `(provisional)` pin that was built: the PRD does not state that fact yet, so the main session folds it in.
+- Decisions that diverge from the spec or override its mapping table. State what was built instead, so the main session can fold it into the spec.
+- A `(provisional)` pin that was built: the spec does not state that fact yet, so the main session folds it in.
 
 ## Other shapes
 
 - **Pre-block plan**: a `PROGRESS.md` holding a task checklist, with no `blocks/` beside it. Convert it before any other work: move the checklist, its shared rules and its Log into `blocks/{plan}.md` in the format above, then write `PROGRESS.md` as a one-block index. Ticked tasks stay ticked.
-- **Single-file plan**: one file under `~/.claude/plans/` holding spec and checklist together. It is a valid target for `/ralph review`, `/ralph compact` and the review skills, judged against `references/prd.md` and `references/tasks.md`. The block conventions do not apply to it, and `/ralph run` does not run it.
+- **Single-file plan**: one file under `~/.claude/plans/` holding spec and checklist together. It is a valid target for `/ralph review`, `/ralph compact` and the review skills, judged against `references/spec.md` and `references/tasks.md`. The block conventions do not apply to it, and `/ralph run` does not run it.

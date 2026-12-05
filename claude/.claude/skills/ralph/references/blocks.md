@@ -36,10 +36,10 @@ Judge a cut as a schedule, never one block at a time. A block's weight is its un
 
 A fact that one block's tasks state and another block's tasks must match (a unit, a status code, a field, a model shape, a path, a symbol) has one home, by `references/tasks.md` § Tasks:
 
-- A fact the PRD states is cited by both blocks and stated by neither.
+- A fact the spec states is cited by both blocks and stated by neither.
 - A fact that is not spec and that every block needs sits in `PROGRESS.md`'s `## Rules`.
 - Any other fact belongs to the block that produces it: the task that writes the file or symbol pins it, and a consuming block names it exactly as that task does. Where the two differ, the producing block's checklist wins and the consumer conforms.
-- Two blocks with no path between them have no producer for a fact they share. It belongs in the PRD or in `## Rules`, or the blocks need an edge.
+- Two blocks with no path between them have no producer for a fact they share. It belongs in the spec or in `## Rules`, or the blocks need an edge.
 
 ## Landing
 

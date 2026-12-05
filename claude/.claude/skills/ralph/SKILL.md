@@ -1,7 +1,7 @@
 ---
 name: ralph
-description: Plan and run development as ralph loops — a PRD.md spec, a PROGRESS.md index of blocks forming a dependency DAG, and one task checklist per block under blocks/, each block implemented in its own worktrees by fresh-context agents with a review before every commit. Holds the plan conventions (the spec/implementation split, cutting blocks, task decomposition and sizing) and the workflows that refine and run a plan. Trigger when working with PRD.md, PROGRESS.md, a blocks/ checklist, a plan under ~/.claude/ralph/ or ~/.claude/plans/, "ralph", or when planning or scoping an AI-agent project. Run /ralph followed by new, change, refine plan, create progress, refine progress, run, status, review or compact, in free text.
-argument-hint: "[new | change | refine plan | create progress | refine progress | run | status | review | compact] [plan] [details]"
+description: Plan and run development as ralph loops — a SPEC.md spec, a PROGRESS.md index of blocks forming a dependency DAG, and one task checklist per block under blocks/, each block implemented in its own worktrees by fresh-context agents with a review before every commit; plus an optional PRD.md that summarises the plan for stakeholders. Holds the plan conventions (the spec/implementation split, cutting blocks, task decomposition and sizing) and the workflows that refine and run a plan. Trigger when working with SPEC.md, PRD.md, PROGRESS.md, a blocks/ checklist, a plan under ~/.claude/ralph/ or ~/.claude/plans/, "ralph", or when planning or scoping an AI-agent project. Run /ralph followed by create spec, change, refine spec, create progress, refine progress, create prd, update prd, run, status, review or compact, in free text.
+argument-hint: "[create spec | change | refine spec | create progress | refine progress | create prd | update prd | run | status | review | compact] [plan] [details]"
 ---
 
 # Ralph
@@ -10,20 +10,20 @@ argument-hint: "[new | change | refine plan | create progress | refine progress 
 
 Arguments: $ARGUMENTS
 
-A ralph plan is a spec plus blocks of tasks. Each task is implemented by one fresh agent and reviewed, fixed and committed by a second; blocks run in parallel in their own worktrees; a main session schedules them. Invoke the **`ai-md`** skill: plan documents have no reader but an agent.
+A ralph plan is a spec plus blocks of tasks. Each task is implemented by one fresh agent and reviewed, fixed and committed by a second; blocks run in parallel in their own worktrees; a main session schedules them. Invoke the **`ai-md`** skill: plan documents have no reader but an agent. The exception is `PRD.md`, which is written for people (`references/prd.md`).
 
 A verb below acts only when the user typed `/ralph …` or asked for that verb in their own words. Loaded any other way — because a plan file was touched, or from another skill — this skill is conventions only: read the references the work needs, start no workflow, and commit nothing.
 
 ## Principles
 
 - **State lives in files, never in a session.** Every agent starts cold and reads the plan, so any run resumes by rerunning it, and a usage limit costs nothing but time.
-- **The main session orchestrates and stays small.** It schedules, merges, gates and reports; agents read the PRD and the code.
+- **The main session orchestrates and stays small.** It schedules, merges, gates and reports; agents read the spec and the code.
 - **One writer per file.** It removes every merge problem inside the plan directory.
 - **One home per setting.** A setting is a frontmatter key of `PROGRESS.md`; a request overrides it for one run and never writes it back. There are no command-line flags.
 - **The plan must be self-sufficient.** The implementing agent cannot ask a question; whatever is unstated is guessed silently.
-- **Spec and implementation are separate documents.** The PRD states the target state and its invariants; block files state order and steps. The PRD holds no history.
-- **One home per decision.** A task cites what the PRD states and pins only what it does not; a fact two blocks share is stated by the block that produces it. A copy is a second thing to keep right.
-- **The PRD stays current; finished blocks are history.** A block is dated when it is done. From then on its file is never edited and may differ from the PRD. Once every block is finished, keeping the PRD current comes first.
+- **Spec and implementation are separate documents.** The spec states the target state and its invariants; block files state order and steps. The spec holds no history.
+- **One home per decision.** A task cites what the spec states and pins only what it does not; a fact two blocks share is stated by the block that produces it. A copy is a second thing to keep right.
+- **The spec stays current; finished blocks are history.** A block is dated when it is done. From then on its file is never edited and may differ from the spec. Once every block is finished, keeping the spec current comes first.
 - **Plans are ephemeral.** Durable knowledge moves into code, CLAUDE.md and skills; nothing durable cites a plan directory.
 - **One task is one context, one commit, one review.** Its size is bounded below by the cold start and by what a review can judge, and above by fitting the work and its review-and-fix in one window each.
 - **Proof before tick.** Each task names a command that fails before it and passes after. Each repo names a `check`, its whole test suite, which must pass on every tip that blocks fork from or that is published.
@@ -42,7 +42,8 @@ Read the reference a piece of work needs before doing it; never work from memory
 | Reference | Holds | Read when |
 |---|---|---|
 | `references/layout.md` | the plan directory, the `PROGRESS.md` and block file formats, write ownership, Log rules | touching any plan file |
-| `references/prd.md` | what a PRD holds and owns, design philosophy | writing, changing or reviewing a PRD |
+| `references/spec.md` | what a spec holds and owns, design philosophy | writing, changing or reviewing a spec |
+| `references/prd.md` | what a stakeholder PRD holds, its shape and its diagrams | creating or updating a PRD |
 | `references/blocks.md` | cutting blocks as a schedule, edges, disjoint files, interfaces between blocks, how branches fork and land, `blocking` | cutting or checking blocks; before a run |
 | `references/tasks.md` | what a task cites and what it pins, task sizing, split and merge | writing, reviewing or implementing a checklist |
 
@@ -50,10 +51,10 @@ Review points, each by an agent that did not write the work:
 
 | Point | Reviewer |
 |---|---|
-| PRD | `review-flow` on the plan (`refine plan`) |
+| Spec | `review-flow` on `SPEC.md` (`refine spec`) |
 | Block structure | the `progress-review` step of `refine progress`, never the agent that cut it; a later pass's `progress-cut` re-judges the split |
 | Block checklists | the `block-review` step of `refine progress`, in the pass after the draft |
-| PRD fixes made by `refine progress` | the next review of each block they affect; all are listed for the user |
+| Spec fixes made by `refine progress` | the next review of each block they affect; all are listed for the user |
 | Every task | a fresh agent: `/code-review` and the `testing` check, before the commit |
 | Every deliverable | `review-flow` over its whole diff |
 
@@ -73,37 +74,50 @@ The request is free text. Its first words usually name the verb; otherwise route
 
 | Verb | What it does |
 |---|---|
-| `new <description>` | Write a `PRD.md` for the change |
-| `change <what>` | Edit the PRD's design, or blocks and tasks, by hand |
-| `refine plan` | Review loop over the plan: refactor → perf → correctness → tidy (compaction), until converged |
-| `create progress` | Cut the PRD into blocks and show the structure: blocks, dependencies, critical path |
-| `refine progress` | In passes over the whole plan: re-judge the block split, check the blocks against each other, draft, review, fix and compact every block's checklist, and fix mechanical PRD defects, until converged |
+| `create spec <description>` | Write a `SPEC.md` for the change |
+| `change <what>` | Edit the spec's design, or blocks and tasks, by hand |
+| `refine spec` | Review loop over `SPEC.md`: refactor → perf → correctness → tidy (compaction), until converged |
+| `create progress` | Cut the spec into blocks and show the structure: blocks, dependencies, critical path |
+| `refine progress` | In passes over the whole plan: re-judge the block split, check the blocks against each other, draft, review, fix and compact every block's checklist, and fix mechanical spec defects, until converged |
+| `create prd` | Write `PRD.md`, the stakeholder summary of the plan, from the spec |
+| `update prd` | Bring `PRD.md` back in step with the spec |
 | `run` | Implement: one workflow per runnable block, landing each as it finishes |
 | `status` | Show where the plan stands |
 | `review` / `compact` | One pass of the plan correctness review, or of plan compaction |
 
-The usual order is `new`, `refine plan`, `refine progress`, `run`. To extend a plan whose blocks are finished: `change` the PRD, then `refine progress` and `run`; or, for small contained work, change the code inline and the PRD with it.
+The usual order is `create spec`, `refine spec`, `refine progress`, `run`. To extend a plan whose blocks are finished: `change` the spec, then `refine progress` and `run`; or, for small contained work, change the code inline and the spec with it.
 
-### new
+When a verb changed `SPEC.md` and the plan holds a `PRD.md`, end its report by saying that `/ralph update prd` brings the PRD back in step.
+
+### create spec
 
 - The plan directory is `~/.claude/ralph/<slug>/`, with a short kebab-case slug of the change, unless the user names a directory. It becomes the plan name and the branch name.
 - Read the code being specced against before writing.
-- Establish the committed target state from the request, existing plans and project docs. When the change is the first slice of something larger whose later slices are unstated, ask for them before writing the PRD.
-- Write `PRD.md` per `references/prd.md`. Write no `PROGRESS.md`: `create progress` does.
+- Establish the committed target state from the request, existing plans and project docs. When the change is the first slice of something larger whose later slices are unstated, ask for them before writing the spec.
+- Write `SPEC.md` per `references/spec.md`. Write no `PROGRESS.md`: `create progress` does.
 
 ### change
 
-- Read the plan first, then edit it per the references above. A PRD edit replaces the text it supersedes.
-- Never edit a ticked task, the file of a block that a workflow is running, or the file of a finished block (`references/layout.md` § blocks/<name>.md). Work a finished block lacks goes inline when it is small, per that section. Otherwise it goes into a new block: add it by hand, or leave it to `refine progress`, which adds a block for PRD items nothing covers.
-- After a PRD change to a plan that has blocks, keep the blocks' citations valid per `references/prd.md`, and say that `refine progress` re-checks the cut and the checklists against the change.
+- Read the plan first, then edit it per the references above. A spec edit replaces the text it supersedes.
+- Never edit a ticked task, the file of a block that a workflow is running, or the file of a finished block (`references/layout.md` § blocks/<name>.md). Work a finished block lacks goes inline when it is small, per that section. Otherwise it goes into a new block: add it by hand, or leave it to `refine progress`, which adds a block for spec items nothing covers.
+- After a spec change to a plan that has blocks, keep the blocks' citations valid per `references/spec.md`, and say that `refine progress` re-checks the cut and the checklists against the change.
 
-### refine plan
+### refine spec
 
-Read `~/.claude/skills/review-flow/SKILL.md` and follow it with the plan directory as its target.
+- Read `~/.claude/skills/review-flow/SKILL.md` and follow it with `<plan dir>/SPEC.md` as its target.
+- When the plan has blocks, say that `refine progress` re-checks the cut and the checklists against what the loop changed.
 
 ### create progress, refine progress
 
 Read `references/progress/orchestrate.md` and follow it.
+
+### create prd, update prd
+
+Read `references/prd.md` and follow it.
+
+- `create prd`: with no `SPEC.md`, point at `/ralph create spec` and stop. When `PRD.md` already exists, say so, point at `update prd` and stop.
+- `update prd`: when `PRD.md` does not exist, create it.
+- Both edit in place and commit nothing. End by listing what the user must supply or confirm: a problem statement that was inferred, and each open question.
 
 ### run
 

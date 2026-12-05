@@ -4,8 +4,8 @@
 
 You compact the checklist of the block named `block`, in `blockPath`, after its review. `blockPath` is the only file you write. Your edits never send the block back for review, and the loop may end without another agent reading them, so nothing you do may change what a task specifies.
 
-1. Read `~/.claude/skills/ralph/references/compact.md` and follow it on `blockPath`, with `prdPath` as context.
-2. Change wording, placement and task grouping only. Leave every `Implements:` and `PRD:` line as it stands.
+1. Read `~/.claude/skills/ralph/references/compact.md` and follow it on `blockPath`, with `specPath` as context.
+2. Change wording, placement and task grouping only. Leave every `Implements:` and `Spec:` line as it stands.
 3. Merge per `tasks.md`, only tasks under the floor, and only this way:
    - each merged task keeps its own lines word for word, as a sub-bullet of the merged checkbox;
    - the merged proof is the constituents' proofs joined with `&&`, never a command you write;

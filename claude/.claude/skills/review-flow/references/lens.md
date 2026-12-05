@@ -16,6 +16,6 @@ The procedure the refactor, perf and idioms steps share. Each applies one lens t
 
 On a plan target:
 
-- Before step 2, read `~/.claude/skills/ralph/references/prd.md` and `tasks.md` and, for a plan directory, `blocks.md` and `layout.md` beside them: the conventions the plan is judged against.
+- Before step 2, read `~/.claude/skills/ralph/references/spec.md` and `tasks.md` and, for a plan directory, `blocks.md` and `layout.md` beside them: the conventions the plan is judged against.
 - Review the plan files together as one design.
 - A fix is an edit to the plan files under those conventions: it rewrites the text it replaces rather than adding beside it.

@@ -18,8 +18,8 @@ The main session's instructions for `/ralph run`: start one block workflow per r
 
 ## 1. Resolve
 
-- The plan directory comes from `SKILL.md` § Plan resolution. With `PRD.md` but no `PROGRESS.md`, point at `/ralph create progress` and stop. Never create, move or archive a plan directory here; a finished plan stays put and a rerun against it is a no-op. Convert a pre-block `PROGRESS.md` first, per `references/layout.md` § Other shapes.
-- Read `references/layout.md` and `references/blocks.md`, then `PROGRESS.md`. Read nothing else yourself — not the PRD, not the code, not the block files beyond what a step below names. The agents read those in their own contexts.
+- The plan directory comes from `SKILL.md` § Plan resolution. With `SPEC.md` but no `PROGRESS.md`, point at `/ralph create progress` and stop. Never create, move or archive a plan directory here; a finished plan stays put and a rerun against it is a no-op. Convert a pre-block `PROGRESS.md` first, per `references/layout.md` § Other shapes.
+- Read `references/layout.md` and `references/blocks.md`, then `PROGRESS.md`. Read nothing else yourself — not the spec, not the code, not the block files beyond what a step below names. The agents read those in their own contexts.
 - Settings are `PROGRESS.md`'s frontmatter, with `layout.md`'s defaults for absent keys. The request may add, in prose:
   - **Which blocks** to run. Default: every block.
   - **A one-off override** of a frontmatter key ("sequentially", "skip the MR this time", "review at medium"). It applies to this run only; never write it back. `land` is structural and cannot be overridden.
@@ -36,7 +36,7 @@ Refuse the run, naming the row, when:
 - under `land: combined`, a `## Repos` row lacks its `branch` or `worktree`;
 - `blocking` is set under `land: combined` and the plan deadlocks per `blocks.md` § Blocking: say to use `land: split`;
 - a block named in the request depends on a block that is neither done nor selected;
-- `python3 scripts/plan.py citations <plan dir>`, run from this skill's directory, prints a citation the PRD no longer resolves: say that `/ralph refine progress` repairs them.
+- `python3 scripts/plan.py citations <plan dir>`, run from this skill's directory, prints a citation the spec no longer resolves: say that `/ralph refine progress` repairs them.
 
 On a rerun, first move blocks from `done` to `merged`: a block is merged when every deliverable holding its work is merged. Decide per deliverable by its MR's state (`gh pr view <branch> --json state`, `glab mr view <branch>`); with no MR, by `git -C <path> fetch origin <base>` and `git merge-base --is-ancestor <branch> origin/<base>`; failing both, ask the user.
 
@@ -77,7 +77,7 @@ Repeat until nothing is runnable and no block workflow is live.
    - Set its status to `running` in `PROGRESS.md`.
    - Start its workflow. Workflow rejects a `scriptPath` outside the working directory, so read `scripts/run.js` from this skill's directory once and pass its text as `script`, with `args`:
      ```json
-     {"prdPath": "<plan dir>/PRD.md", "progressPath": "<plan dir>/PROGRESS.md", "blockPath": "<plan dir>/blocks/<block>.md", "worktrees": [{"repo": "api", "path": "/home/me/worktrees/api/checkout-cart"}], "review": "high", "maxTasks": 100}
+     {"specPath": "<plan dir>/SPEC.md", "progressPath": "<plan dir>/PROGRESS.md", "blockPath": "<plan dir>/blocks/<block>.md", "worktrees": [{"repo": "api", "path": "/home/me/worktrees/api/checkout-cart"}], "review": "high", "maxTasks": 100}
      ```
      All paths absolute. `worktrees` holds the block's `## Worktrees` rows. The call's result names the file the script was saved to: pass that as `scriptPath`, in place of `script`, for every later start in this session.
 3. Wait for a workflow's completion notice; never poll. Then do § 5 for that block and return to step 1.
@@ -96,9 +96,9 @@ The workflow returns `{stopReason, block, tasks}`; every task in `tasks` is comm
   1. **Land.** Under `land: combined`, in each repo the block changed: `git -C <plan worktree> merge --no-ff <plan>-<block>`. On a conflict, `git merge --abort`, leave the block `running`, and report it: two unordered blocks wrote the same file, which the cut must fix. A one-block plan has nothing to merge. Under `land: split` there is no merge.
   2. **Check.** In each repo the block changed, run the repo's `check` from the root of the tip the block's dependents fork from: the `{plan}` worktree under `combined`, the block's worktree under `split`. Each task's proof ran that task's tests only, so this is the first run of the whole suite on the merged code. An empty `check` skips this step; say so in the report.
      - Send the output to a file and read only the tail of a failure. Run it in the background when it may outlast the Bash timeout, and merge nothing else into that worktree until it returns.
-     - On a failure, never fix it in this session. Under `combined` with a block branch, bring the block's worktree up to the merged tip: `git -C <block worktree> merge --ff-only <plan>`. Append one unticked task to the block file: make `<check>` pass without weakening a test, with the failing tests and the tail of the output as its Spec and the `check` as its Proof. Start the block's workflow again; when it completes, land and check again.
+     - On a failure, never fix it in this session. Under `combined` with a block branch, bring the block's worktree up to the merged tip: `git -C <block worktree> merge --ff-only <plan>`. Append one unticked task to the block file: make `<check>` pass without weakening a test, with the failing tests and the tail of the output as its Pin and the `check` as its Proof. Start the block's workflow again; when it completes, land and check again.
      - When the check fails a second time, leave the block `running` and report it. Its dependents do not start.
-  3. **Fold the Log.** Read the block file's `## Log`. Where an entry records a divergence from the PRD, or a `(provisional)` pin that was built, edit `PRD.md` to describe what was built, as current state, keeping citations valid per `references/prd.md`.
+  3. **Fold the Log.** Read the block file's `## Log`. Where an entry records a divergence from the spec, or a `(provisional)` pin that was built, edit `SPEC.md` to describe what was built, as current state, keeping citations valid per `references/spec.md`.
   4. Under `land: split`, do § 6 for the block's deliverables now, before its dependents fork from them.
   5. Set its status to `done` and its `finished` to today's date (`date +%F`). On a versioned plan, commit the plan files by path: `git -C <plan dir> add -- <plan dir>` then `git -C <plan dir> commit -m "plan: <block> done" -- <plan dir>`. A plan inside its own block worktree was already committed with each task; commit what remains the same way.
   6. Under `land: combined`, do § 6 for each repo whose deliverable is now complete.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Print a ralph plan's schedule, or list its PRD citations that no longer resolve.
+"""Print a ralph plan's schedule, or list its spec citations that no longer resolve.
 
     plan.py schedule <plan dir>    JSON: per block its task counts, wait and finish; the critical path
     plan.py citations <plan dir>   one line per broken citation; exit 1 when any is printed
@@ -19,7 +19,7 @@ _FINISHED = frozenset({"done", "merged"})
 _TASK = re.compile(r"^- \[([ xX])\] ")
 _HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 _FENCE = re.compile(r"^\s*(```|~~~)")
-_CITING = re.compile(r"^(?:Implements:|\s*-\s+PRD:)(.*)$")
+_CITING = re.compile(r"^(?:Implements:|\s*-\s+Spec:)(.*)$")
 _EDGE_NODE = re.compile(r"^[\w-]+$")
 
 
@@ -142,9 +142,9 @@ def critical_path(blocks: list[Block], slots: dict[str, Slot]) -> list[str]:
     return path
 
 
-def read_sections(prd: Path) -> list[Section]:
-    """Split the PRD into one section per heading, each holding its subsections."""
-    lines = prd.read_text().splitlines()
+def read_sections(spec: Path) -> list[Section]:
+    """Split the spec into one section per heading, each holding its subsections."""
+    lines = spec.read_text().splitlines()
     headings: list[tuple[int, int, str]] = []
     fenced = False
     for i, line in enumerate(lines):
@@ -171,10 +171,10 @@ def _broken(citation: str, index: dict[str, list[Section]]) -> list[str]:
         name for name in index if citation.startswith(name) and not citation[len(name) : len(name) + 1].isalnum()
     ]
     if not matches:
-        return [f"§{citation.split(';')[0].strip()}: no PRD heading has this text"]
+        return [f"§{citation.split(';')[0].strip()}: no spec heading has this text"]
     name = max(matches, key=len)
     if len(index[name]) > 1:
-        return [f"§{name}: {len(index[name])} PRD headings have this text; qualify it as Parent > Child"]
+        return [f"§{name}: {len(index[name])} spec headings have this text; qualify it as Parent > Child"]
     return [
         f"§{name}: `{identifier}` does not occur under that heading"
         for identifier in re.findall(r"`([^`]+)`", citation[len(name) :])
@@ -183,9 +183,9 @@ def _broken(citation: str, index: dict[str, list[Section]]) -> list[str]:
 
 
 def broken_citations(plan: Path) -> list[str]:
-    """List, as `file:line: problem`, the citations of unfinished work that the PRD no longer resolves."""
+    """List, as `file:line: problem`, the citations of unfinished work that the spec no longer resolves."""
     index: dict[str, list[Section]] = {}
-    for section in read_sections(plan / "PRD.md"):
+    for section in read_sections(plan / "SPEC.md"):
         for name in section.names:
             index.setdefault(name, []).append(section)
     problems = []
@@ -240,7 +240,7 @@ def main() -> int:
     """Run the subcommand named on the command line and return its exit status."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["schedule", "citations"])
-    parser.add_argument("plan", type=Path, help="the plan directory, holding PRD.md and PROGRESS.md")
+    parser.add_argument("plan", type=Path, help="the plan directory, holding SPEC.md and PROGRESS.md")
     args = parser.parse_args()
     try:
         return {"schedule": _print_schedule, "citations": _print_citations}[args.command](args.plan.expanduser())

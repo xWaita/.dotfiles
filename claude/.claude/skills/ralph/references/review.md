@@ -8,9 +8,12 @@ The correctness lens for a plan: holes, bugs and false premises in the design it
 
 ## Scope
 
-Review the plan as one design: `PRD.md`, `PROGRESS.md` and every file under `blocks/`, or the single plan file. A design splits across spec, block cut and checklists, and its contradictions live in the seams between them. A finished block (`layout.md`) is history: read it for what later blocks build on, and never report where it differs from the PRD.
+Review the plan as one design: `SPEC.md`, `PROGRESS.md` and every file under `blocks/`, or the single plan file. A design splits across spec, block cut and checklists, and its contradictions live in the seams between them. A finished block (`layout.md`) is history: read it for what later blocks build on, and never report where it differs from the spec.
 
-Read `prd.md`, `tasks.md`, `blocks.md` and `layout.md` beside this file for the conventions the plan is judged against. A single-file plan is judged against `prd.md` and `tasks.md` only.
+- When the target is a plan's `SPEC.md` alone, as under `/ralph refine spec`, hunt the design only, and leave plan mechanics to `/ralph review` and `/ralph refine progress`. Read `PROGRESS.md` and the block files for what they build; never report on or edit them, apart from the citations a spec edit must repoint (`spec.md`).
+- A plan's `PRD.md` is never in scope (`layout.md`).
+
+Read `spec.md`, `tasks.md`, `blocks.md` and `layout.md` beside this file for the conventions the plan is judged against. A single-file plan is judged against `spec.md` and `tasks.md` only.
 
 ## Read the code first
 
@@ -31,7 +34,7 @@ Check the plan against the conventions loaded above. Report a violation only whe
 - a task an agent cannot execute without guessing
 - a spec item that the code does not hold yet and no task implements
 - a contradiction between spec and checklist
-- a task restating or pinning what the PRD states, or citing a PRD heading or identifier that does not resolve (`layout.md` § blocks/<name>.md)
+- a task restating or pinning what the spec states, or citing a spec heading or identifier that does not resolve (`layout.md` § blocks/<name>.md)
 - a block cut that cannot run as drawn: two unordered blocks writing the same file, a missing or false edge, a block missing its `Worktrees` rows
 
 `/ralph compact` owns wording, redundancy, and Log hygiene, so never report a compaction nit here.
@@ -58,7 +61,7 @@ Say so plainly when a section is empty.
 ```
 ## Design
 CRITICAL  impact severe · exposure high
-  PRD.md:42 — <flaw>. <consequence>.
+  SPEC.md:42 — <flaw>. <consequence>.
 
 ## Plan mechanics
 HIGH      impact moderate · exposure high

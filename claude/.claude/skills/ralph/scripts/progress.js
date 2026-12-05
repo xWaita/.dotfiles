@@ -1,16 +1,16 @@
 export const meta = {
   name: 'ralph-progress',
-  description: 'Cut a ralph plan into blocks and refine it in passes: re-judge the block split, check the blocks against each other, draft or review each checklist and compact it, then fix the mechanical PRD defects, until a pass leaves nothing to check',
+  description: 'Cut a ralph plan into blocks and refine it in passes: re-judge the block split, check the blocks against each other, draft or review each checklist and compact it, then fix the mechanical spec defects, until a pass leaves nothing to check',
   phases: [
     { title: 'progress-cut', detail: 'one agent alone: create PROGRESS.md when absent, otherwise work toward the optimal block split' },
     { title: 'progress-review', detail: 'one agent alone: check edges, shared files, interfaces, coverage and worktree rows' },
     { title: 'block-review', detail: 'per block, in parallel: draft an empty checklist, otherwise review all of it and fix' },
     { title: 'block-compact', detail: 'per block the review changed: tighten the wording, merge under-floor tasks' },
-    { title: 'prd-apply', detail: 'one agent alone: fix the mechanical PRD defects the other steps reported' },
+    { title: 'spec-apply', detail: 'one agent alone: fix the mechanical spec defects the other steps reported' },
   ],
 }
 
-// args: {prdPath, progressPath, blocksDir: string (absolute), blocks: [{name, status, tasks}] (empty when PROGRESS.md
+// args: {specPath, progressPath, blocksDir: string (absolute), blocks: [{name, status, tasks}] (empty when PROGRESS.md
 //        does not exist), only: string[], maxPasses: number, cutOnly: boolean, repoHint: string, settings: string}
 // The agents' instructions live in ../references/progress/; this script only sequences them and checks what they report.
 // No agent commits: the main session commits the plan once, with the message this script returns.
@@ -39,7 +39,7 @@ const finding = (where, extra = {}) => obj({
 })
 const EDITED = { blocks: list(str('a block name'), 'blocks whose files the fix edited or created; empty when it edited none') }
 const QUESTIONS = list(str('file:line — the question, consumers, cost, migration'), 'decisions left for the user, per common/intent-questions.md')
-const DEFECTS = list(str('a PRD defect, in the form step.md gives'), 'defects in PRD.md, for prd-apply')
+const DEFECTS = list(str('a spec defect, in the form step.md gives'), 'defects in SPEC.md, for spec-apply')
 const PROGRESS_ISSUES = list(str('file:line — the defect'), 'defects in PROGRESS.md or between blocks, for progress-review')
 const BLOCK = {
   name: str('the block name, as PROGRESS.md and its file name spell it'),
@@ -60,7 +60,7 @@ const SCHEMAS = {
     }), 'every block in PROGRESS.md as it now stands'),
     criticalPath: str('the critical path and its length in tasks, as `api → sync, ~25 tasks`; `~` when any block on it is estimated'),
     findings: list(finding('block or PROGRESS.md:line', EDITED), 'every finding on the block split, each with its outcome'),
-    prdDefects: DEFECTS,
+    specDefects: DEFECTS,
     questions: QUESTIONS,
     ...COMMON,
   }),
@@ -68,13 +68,13 @@ const SCHEMAS = {
     blocks: list(obj(BLOCK), 'every block in PROGRESS.md as it now stands'),
     findings: list(finding('block or PROGRESS.md:line', EDITED), 'every finding on the index and between blocks, each with its outcome'),
     cutIssues: list(str('file:line — the defect'), 'defects whose fix would add, remove, split or merge a block, for progress-cut'),
-    prdDefects: DEFECTS,
+    specDefects: DEFECTS,
     questions: QUESTIONS,
     ...COMMON,
   }),
   'block-draft': obj({
     tasks: int('top-level tasks written'),
-    prdDefects: DEFECTS,
+    specDefects: DEFECTS,
     progressIssues: PROGRESS_ISSUES,
     questions: QUESTIONS,
     ...COMMON,
@@ -84,7 +84,7 @@ const SCHEMAS = {
     findings: list(finding('task id and title, or file:line'), 'every finding, each with its outcome'),
     underFloor: bool('true when an unticked task is under the floor of tasks.md § Task sizing'),
     tasks: int('top-level tasks in the file when you finished, ticked or not'),
-    prdDefects: DEFECTS,
+    specDefects: DEFECTS,
     progressIssues: PROGRESS_ISSUES,
     questions: QUESTIONS,
     ...COMMON,
@@ -96,13 +96,13 @@ const SCHEMAS = {
     tasks: int('top-level tasks in the file when you finished, ticked or not'),
     ...COMMON,
   }),
-  'prd-apply': obj({
+  'spec-apply': obj({
     fixes: list(obj({
-      change: str('§heading — what the PRD said, then what it says now'),
+      change: str('§heading — what the spec said, then what it says now'),
       evidence: str('the file:line or §heading that settles it'),
       severity: SEVERITY,
       blocks: list(str('a block name'), 'unfrozen blocks whose tasks cite, build or pin what changed'),
-    }), 'every edit to PRD.md'),
+    }), 'every edit to SPEC.md'),
     declined: list(str('the defect — why it is not one'), 'reports that were not defects'),
     questions: QUESTIONS,
     ...COMMON,
@@ -127,7 +127,7 @@ async function run(step, subject, params) {
 }
 
 let blocks = initial
-let defects = []            // PRD defects no prd-apply has seen yet
+let defects = []            // spec defects no spec-apply has seen yet
 let progressIssues = []     // issues no progress-review has seen yet
 let cutIssues = []          // issues no progress-cut has seen yet
 let queue = new Set(cutOpen ? initial.map(b => b.name) : only)   // blocks owed a review in this pass
@@ -137,13 +137,13 @@ let estimates = {}
 let criticalPath = ''
 const state = {}            // per block: {ledger, changes, ...counts}
 const at = name => (state[name] ??= { ledger: [], changes: [], drafts: 0, reviews: 0, fixed: 0, significant: 0, compactions: 0 })
-const handled = []          // PRD defects a prd-apply fixed, declined or turned into a question
+const handled = []          // spec defects a spec-apply fixed, declined or turned into a question
 const cutLedger = []
 const progressLedger = []
 const barren = new Set()    // blocks whose draft found nothing to build
 const passes = []
 const questions = []
-const prdFixes = []
+const specFixes = []
 const cuts = []
 const progressFixes = []
 const flagged = []
@@ -170,7 +170,7 @@ const touch = (into, name, change, requeue) => {
 }
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 const sum = (items, pick) => items.reduce((n, i) => n + pick(i), 0)
-const planName = plan.prdPath.split('/').slice(-2)[0]
+const planName = plan.specPath.split('/').slice(-2)[0]
 // Every line is always present, zeros included, so the history can be grepped and compared across runs.
 const refineMessage = stop => {
   const mine = blocks.filter(live)
@@ -182,7 +182,7 @@ const refineMessage = stop => {
     `- Progress-review fixes: ${progressFixes.length}`,
     `- Block reviews: ${sum(passes, p => p.reviewed)}; ${plural(sum(Object.values(state), s => s.fixed), 'fix', 'fixes')}, ${sum(passes, p => p.significant)} fresh at Medium or above`,
     `- Block compactions: ${sum(passes, p => p.compacted)}`,
-    `- PRD fixes: ${prdFixes.length}`,
+    `- Spec fixes: ${specFixes.length}`,
     `- Questions: ${questions.length}; flagged passages: ${flagged.length}`,
     '',
     ...mine.map(b => `- ${b.name}: ${plural(b.tasks, 'task')}, ${plural(at(b.name).reviews, 'review')}, ${plural(at(b.name).fixed, 'fix', 'fixes')}`),
@@ -195,7 +195,7 @@ const cutMessage = () => {
     '',
     `- Blocks: ${mine.map(b => `${b.name} (~${plural(estimates[b.name] ?? b.tasks, 'task')})`).join(', ')}`,
     `- Critical path: ${criticalPath}`,
-    `- PRD defects: ${defects.length}; questions: ${questions.length}`,
+    `- Spec defects: ${defects.length}; questions: ${questions.length}`,
   ].join('\n')
 }
 const result = stopReason => ({
@@ -207,8 +207,8 @@ const result = stopReason => ({
     return [b.name, { tasks: b.tasks, ...counts }]
   })),
   questions,
-  prdDefects: defects,
-  prdFixes,
+  specDefects: defects,
+  specFixes,
   cuts,
   progressFixes,
   flagged,
@@ -239,7 +239,7 @@ try {
     }
     next = new Set()
     const asked = questions.length
-    const rec = { n: pass, blocks: 0, cuts: 0, progressFixes: 0, drafted: 0, reviewed: 0, significant: 0, compacted: 0, prdFixes: 0, questions: 0 }
+    const rec = { n: pass, blocks: 0, cuts: 0, progressFixes: 0, drafted: 0, reviewed: 0, significant: 0, compacted: 0, specFixes: 0, questions: 0 }
     const known = () => ({ handledDefects: JSON.stringify(handled), openQuestions: JSON.stringify(questions) })
 
     if (cutOpen && (pass === 1 || cutIssues.length || moved())) {
@@ -274,7 +274,7 @@ try {
         log(`pass ${pass} cut change: ${text}`)
         f.blocks.forEach(name => touch(queue, name, `cut change: ${f.key}`, f.fresh))
       })
-      addNew(defects, cut.prdDefects)
+      addNew(defects, cut.specDefects)
       raise(cut.questions)
     }
 
@@ -299,7 +299,7 @@ try {
         log(`pass ${pass} progress-review fix: ${text}`)
         f.blocks.forEach(name => touch(queue, name, `progress-review fix: ${f.key}`, significant(f)))
       })
-      addNew(defects, review.prdDefects)
+      addNew(defects, review.specDefects)
       forCut(review.cutIssues)
       raise(review.questions)
     }
@@ -319,7 +319,7 @@ try {
       const b = targets[i]
       const s = at(b.name)
       const report = draft || review
-      addNew(defects, report.prdDefects)
+      addNew(defects, report.specDefects)
       addNew(progressIssues, report.progressIssues)
       raise(report.questions)
       if (draft) {
@@ -357,18 +357,18 @@ try {
     })
 
     if (defects.length) {
-      const prd = await run('prd-apply', '', { defects: JSON.stringify(defects), ...known() })
+      const applied = await run('spec-apply', '', { defects: JSON.stringify(defects), ...known() })
       // Every defect handed over counts as handled, so one the agent leaves out cannot keep the loop alive.
       handled.push(...defects)
       defects = []
-      rec.prdFixes = prd.fixes.length
-      prd.fixes.forEach(f => {
+      rec.specFixes = applied.fixes.length
+      applied.fixes.forEach(f => {
         const text = `${f.severity} ${f.change} (${f.evidence})`
-        prdFixes.push(text)
-        log(`pass ${pass} PRD fix: ${text}`)
-        f.blocks.forEach(name => touch(next, name, `PRD fix: ${f.change}`, f.severity !== 'Low'))
+        specFixes.push(text)
+        log(`pass ${pass} spec fix: ${text}`)
+        f.blocks.forEach(name => touch(next, name, `spec fix: ${f.change}`, f.severity !== 'Low'))
       })
-      raise(prd.questions)
+      raise(applied.questions)
     }
 
     rec.questions = questions.length - asked
@@ -379,7 +379,7 @@ try {
       ...(cutIssues.length || moved() ? ['progress-cut'] : []),
       ...(progressIssues.length ? ['progress-review'] : []),
     ]
-    log(`pass ${pass}: ${rec.blocks} blocks, ${rec.cuts} cut changes, ${rec.progressFixes} progress-review fixes, drafted ${rec.drafted}, reviewed ${rec.reviewed} (${rec.significant} fresh Medium+ fixed), compacted ${rec.compacted}, ${rec.prdFixes} PRD fixes; next pass: ${again.join(', ') || 'none'}`)
+    log(`pass ${pass}: ${rec.blocks} blocks, ${rec.cuts} cut changes, ${rec.progressFixes} progress-review fixes, drafted ${rec.drafted}, reviewed ${rec.reviewed} (${rec.significant} fresh Medium+ fixed), compacted ${rec.compacted}, ${rec.specFixes} spec fixes; next pass: ${again.join(', ') || 'none'}`)
     if (!again.length) {
       stopReason = 'converged'
       break

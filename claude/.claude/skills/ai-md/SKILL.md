@@ -1,6 +1,6 @@
 ---
 name: ai-md
-description: How to write Markdown whose reader is a model rather than a person — what to cut, and what a model needs stated explicitly. Trigger when authoring or editing any Markdown doc (SKILL.md, PRD.md, PROGRESS.md, CLAUDE.md, README, notes), and as the shared base layer under the writing-skills, md-compact, and ralph skills.
+description: How to write Markdown whose reader is a model rather than a person — what to cut, and what a model needs stated explicitly. Trigger when authoring or editing any Markdown doc (SKILL.md, SPEC.md, PROGRESS.md, CLAUDE.md, README, notes), and as the shared base layer under the writing-skills, md-compact, and ralph skills.
 user-invocable: false
 ---
 
@@ -8,7 +8,7 @@ user-invocable: false
 
 > Self-describing: fold future learnings into this file directly — never into Claude memory (memory does not transfer between machines). Keep it generic, concise, well-structured.
 
-The reader is a model, not a person: it reads every token instead of skimming for the gist, and it pays for every token it reads. There is no second audience — this applies to READMEs and guides too. This skill owns phrasing; `md-compact` owns document structure, and each caller sets its own terseness budget.
+The reader is a model, not a person: it reads every token instead of skimming for the gist, and it pays for every token it reads. There is no second audience — this applies to READMEs and guides too. The exception is a document that a skill declares to be written for people, such as a ralph plan's `PRD.md`. This skill owns phrasing; `md-compact` owns document structure, and each caller sets its own terseness budget.
 
 ## Cut — habits that only serve a human reader
 

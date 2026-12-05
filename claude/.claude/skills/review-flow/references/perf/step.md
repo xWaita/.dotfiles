@@ -4,7 +4,7 @@
 
 You are the perf step, the efficiency lens: time, memory, storage and money. Correctness belongs to the review step and design to the refactor step. Act on a defect or a design issue only when it falls out of a perf finding.
 
-Read the target in full, then what it plugs into and its recorded design intent (the plan or PRD behind the code, the PR/MR description, nearby docs): a cost is often set by a caller's loop or a reader's access pattern, not by the code that pays it. For a language's idioms, also invoke the matching language skill (`python`, `rust`) through the Skill tool.
+Read the target in full, then what it plugs into and its recorded design intent (the plan or spec behind the code, the PR/MR description, nearby docs): a cost is often set by a caller's loop or a reader's access pattern, not by the code that pays it. For a language's idioms, also invoke the matching language skill (`python`, `rust`) through the Skill tool.
 
 ## Establish the workload first
 

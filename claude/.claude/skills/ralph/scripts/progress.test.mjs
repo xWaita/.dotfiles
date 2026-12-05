@@ -11,14 +11,14 @@ const F = (key, severity = 'Medium', fresh = true, outcome = 'fixed') => ({ key,
 const OK = { blocked: false, note: '' }
 const count = (world, name) => world.find(b => b.name === name)?.tasks ?? 0
 const DEFAULTS = {
-  'progress-cut': world => ({ blocks: world.map(b => ({ ...b, estimate: b.tasks })), criticalPath: 'a, 3 tasks', findings: [], prdDefects: [], questions: [], ...OK }),
-  'progress-review': world => ({ blocks: world.map(b => ({ ...b })), findings: [], cutIssues: [], prdDefects: [], questions: [], ...OK }),
-  'block-draft': () => ({ tasks: 3, prdDefects: [], progressIssues: [], questions: [], ...OK }),
-  'block-review': (world, name) => ({ openTasks: count(world, name), findings: [], underFloor: false, tasks: count(world, name), prdDefects: [], progressIssues: [], questions: [], ...OK }),
+  'progress-cut': world => ({ blocks: world.map(b => ({ ...b, estimate: b.tasks })), criticalPath: 'a, 3 tasks', findings: [], specDefects: [], questions: [], ...OK }),
+  'progress-review': world => ({ blocks: world.map(b => ({ ...b })), findings: [], cutIssues: [], specDefects: [], questions: [], ...OK }),
+  'block-draft': () => ({ tasks: 3, specDefects: [], progressIssues: [], questions: [], ...OK }),
+  'block-review': (world, name) => ({ openTasks: count(world, name), findings: [], underFloor: false, tasks: count(world, name), specDefects: [], progressIssues: [], questions: [], ...OK }),
   'block-compact': (world, name) => ({ changes: ['tightened T1'], merged: [], flagged: [], tasks: count(world, name), ...OK }),
-  'prd-apply': () => ({ fixes: [], declined: [], questions: [], ...OK }),
+  'spec-apply': () => ({ fixes: [], declined: [], questions: [], ...OK }),
 }
-const SOLO = ['progress-cut', 'progress-review', 'prd-apply']
+const SOLO = ['progress-cut', 'progress-review', 'spec-apply']
 
 // `canned` maps a label to an override object, null (the agent died), or a function of the call.
 // `delays` maps a label to milliseconds, to control which agent finishes first.
@@ -68,23 +68,23 @@ async function runFlow(args, canned = {}, delays = {}) {
 
 const B = (name, tasks = 3, status = 'todo') => ({ name, status, tasks })
 const E = (name, estimate, tasks = 0) => ({ ...B(name, tasks), estimate })
-const base = (blocks, extra = {}) => ({ prdPath: '/p/PRD.md', progressPath: '/p/PROGRESS.md', blocksDir: '/p/blocks', blocks, ...extra })
+const base = (blocks, extra = {}) => ({ specPath: '/p/SPEC.md', progressPath: '/p/PROGRESS.md', blocksDir: '/p/blocks', blocks, ...extra })
 const has = (labels, re) => labels.filter(l => re.test(l))
 const param = (calls, label, name) => JSON.parse(calls.find(c => c.label === label).params[name])
 const tests = []
 const test = (name, fn) => tests.push([name, fn])
 
-test('each pass runs the cut, progress-review, the blocks, then prd-apply, and a solo step never overlaps another agent', async () => {
+test('each pass runs the cut, progress-review, the blocks, then spec-apply, and a solo step never overlaps another agent', async () => {
   const { events, labels } = await runFlow(base([B('a'), B('b')]), {
-    'block-review:a:p1': { findings: [F('T1 nit', 'Low')], prdDefects: ['§X — hole'] },
+    'block-review:a:p1': { findings: [F('T1 nit', 'Low')], specDefects: ['§X — hole'] },
   }, { 'block-review:b:p1': 30 })
   assert.deepEqual(labels.slice(0, 2), ['progress-cut:p1', 'progress-review:p1'])
-  assert.equal(labels.at(-1), 'prd-apply:p1')
+  assert.equal(labels.at(-1), 'spec-apply:p1')
   for (const l of labels.filter(l => SOLO.includes(l.split(':')[0]))) {
     assert.equal(events.indexOf(`end ${l}`), events.indexOf(`start ${l}`) + 1, `${l} overlapped another agent`)
   }
   assert.ok(events.indexOf('end block-compact:a:p1') < events.indexOf('end block-review:b:p1'), 'no barrier between review and compact')
-  assert.ok(events.indexOf('end block-review:b:p1') < events.indexOf('start prd-apply:p1'), 'prd-apply waits for every block')
+  assert.ok(events.indexOf('end block-review:b:p1') < events.indexOf('start spec-apply:p1'), 'spec-apply waits for every block')
 })
 
 test('empty blocks: a draft is never reviewed or compacted in its own pass, then reviews run until no fresh Medium+ fix', async () => {
@@ -115,24 +115,24 @@ test('no PROGRESS.md: the cut creates the blocks, they are drafted in pass 1 and
   assert.equal(result.commitMessage.split('\n')[2], '- Blocks: 2 (0 at the start), 6 tasks; 2 drafted')
 })
 
-test('cutOnly runs the two progress steps once and returns the cut message with the pending PRD defects', async () => {
-  const { result, labels } = await runFlow(base([], { cutOnly: true, prdPath: '/plans/cart-checkout/PRD.md' }), {
+test('cutOnly runs the two progress steps once and returns the cut message with the pending spec defects', async () => {
+  const { result, labels } = await runFlow(base([], { cutOnly: true, specPath: '/plans/cart-checkout/SPEC.md' }), {
     'progress-cut:p1': {
       blocks: [E('api', 14), E('web', 12), E('sync', 11)],
       criticalPath: 'api → sync, ~25 tasks',
-      prdDefects: ['§A — hole: x'],
+      specDefects: ['§A — hole: x'],
       questions: ['q1'],
     },
   })
   assert.deepEqual(labels, ['progress-cut:p1', 'progress-review:p1'])
   assert.equal(result.stopReason, 'cut')
-  assert.deepEqual(result.prdDefects, ['§A — hole: x'])
+  assert.deepEqual(result.specDefects, ['§A — hole: x'])
   assert.equal(result.commitMessage, [
     'progress: cut cart-checkout into 3 blocks',
     '',
     '- Blocks: api (~14 tasks), web (~12 tasks), sync (~11 tasks)',
     '- Critical path: api → sync, ~25 tasks',
-    '- PRD defects: 1; questions: 1',
+    '- Spec defects: 1; questions: 1',
   ].join('\n'))
 })
 
@@ -157,35 +157,35 @@ test('a declined or question finding edits nothing, so no compaction', async () 
   assert.deepEqual(labels, ['progress-cut:p1', 'progress-review:p1', 'block-review:a:p1'])
 })
 
-test('a Medium PRD fix queues its blocks for the next pass, a Low one does not', async () => {
+test('a Medium spec fix queues its blocks for the next pass, a Low one does not', async () => {
   const { result, labels, calls } = await runFlow(base([B('a'), B('b'), B('c'), B('z', 2, 'done')]), {
-    'block-review:a:p1': { findings: [F('T1 nit', 'Low')], prdDefects: ['§X — hole: unit of ttl'] },
-    'prd-apply:p1': {
+    'block-review:a:p1': { findings: [F('T1 nit', 'Low')], specDefects: ['§X — hole: unit of ttl'] },
+    'spec-apply:p1': {
       fixes: [
         { change: '§X — ttl had no unit → ttl is seconds', evidence: 'src/a.py:3', severity: 'Medium', blocks: ['b', 'z', 'ghost'] },
         { change: '§Y — typo', evidence: '§Z', severity: 'Low', blocks: ['c'] },
       ],
     },
   })
-  assert.deepEqual(param(calls, 'prd-apply:p1', 'defects'), ['§X — hole: unit of ttl'])
+  assert.deepEqual(param(calls, 'spec-apply:p1', 'defects'), ['§X — hole: unit of ttl'])
   assert.deepEqual(has(labels, /:p2$/), ['progress-review:p2', 'block-review:b:p2'], 'frozen and unknown blocks are never queued; the pass after it changes nothing')
-  assert.deepEqual(param(calls, 'block-review:b:p2', 'changes'), ['PRD fix: §X — ttl had no unit → ttl is seconds'])
+  assert.deepEqual(param(calls, 'block-review:b:p2', 'changes'), ['spec fix: §X — ttl had no unit → ttl is seconds'])
   assert.deepEqual(param(calls, 'block-review:b:p2', 'handledDefects'), ['§X — hole: unit of ttl'])
-  assert.equal(result.prdFixes.length, 2)
+  assert.equal(result.specFixes.length, 2)
   assert.equal(result.stopReason, 'converged')
 })
 
-test('defects from the cut, progress-review and the blocks all reach the same pass`s prd-apply; none means no prd-apply', async () => {
+test('defects from the cut, progress-review and the blocks all reach the same pass`s spec-apply; none means no spec-apply', async () => {
   const { result, labels, calls } = await runFlow(base([B('a')]), {
-    'progress-cut:p1': { prdDefects: ['§C — hole'] },
-    'progress-review:p1': { prdDefects: ['§P — contradiction'] },
-    'block-review:a:p1': { prdDefects: ['§B — hole'] },
+    'progress-cut:p1': { specDefects: ['§C — hole'] },
+    'progress-review:p1': { specDefects: ['§P — contradiction'] },
+    'block-review:a:p1': { specDefects: ['§B — hole'] },
   })
-  assert.deepEqual(labels, ['progress-cut:p1', 'progress-review:p1', 'block-review:a:p1', 'prd-apply:p1'])
-  assert.deepEqual(param(calls, 'prd-apply:p1', 'defects'), ['§C — hole', '§P — contradiction', '§B — hole'])
-  assert.equal(result.stopReason, 'converged', 'a defect prd-apply leaves out is still handled once')
-  assert.deepEqual(result.prdDefects, [])
-  assert.ok(!(await runFlow(base([B('a')]))).labels.some(l => l.startsWith('prd-apply')))
+  assert.deepEqual(labels, ['progress-cut:p1', 'progress-review:p1', 'block-review:a:p1', 'spec-apply:p1'])
+  assert.deepEqual(param(calls, 'spec-apply:p1', 'defects'), ['§C — hole', '§P — contradiction', '§B — hole'])
+  assert.equal(result.stopReason, 'converged', 'a defect spec-apply leaves out is still handled once')
+  assert.deepEqual(result.specDefects, [])
+  assert.ok(!(await runFlow(base([B('a')]))).labels.some(l => l.startsWith('spec-apply')))
 })
 
 test('a re-cut in a later pass: the grown block is split, and both halves and a new empty block get their turn in that pass', async () => {
@@ -326,11 +326,11 @@ test('the agent-limit guard ends at cap before the Workflow tool would fail', as
 })
 
 test('a dead agent and a blocked report each end blocked, naming the step, with no commit message', async () => {
-  const dead = await runFlow(base([B('a'), B('b')]), { 'block-review:a:p1': null, 'block-review:b:p1': { prdDefects: ['§X — hole'] } })
+  const dead = await runFlow(base([B('a'), B('b')]), { 'block-review:a:p1': null, 'block-review:b:p1': { specDefects: ['§X — hole'] } })
   assert.match(dead.result.stopReason, /^blocked: block-review:a:p1 failed/)
-  assert.ok(!dead.labels.includes('prd-apply:p1'))
-  const refused = await runFlow(base([B('a', 0)]), { 'block-draft:a:p1': { blocked: true, note: 'PRD is empty' } })
-  assert.equal(refused.result.stopReason, 'blocked: block-draft:a:p1: PRD is empty')
+  assert.ok(!dead.labels.includes('spec-apply:p1'))
+  const refused = await runFlow(base([B('a', 0)]), { 'block-draft:a:p1': { blocked: true, note: 'spec is empty' } })
+  assert.equal(refused.result.stopReason, 'blocked: block-draft:a:p1: spec is empty')
   const deadCut = await runFlow(base([B('a')]), { 'progress-cut:p1': null })
   assert.match(deadCut.result.stopReason, /^blocked: progress-cut:p1 failed/)
   assert.deepEqual(deadCut.labels, ['progress-cut:p1'])
@@ -362,8 +362,8 @@ test('questions are logged in the pass that raised them, deduplicated, and passe
 
 test('prompts within a pass do not depend on which agent finishes first', async () => {
   const canned = {
-    'block-review:a:p1': { questions: ['qa'], findings: [F('T1 guess')], prdDefects: ['§A — hole'] },
-    'block-review:b:p1': { questions: ['qb'], findings: [F('T9 guess')], prdDefects: ['§B — hole'] },
+    'block-review:a:p1': { questions: ['qa'], findings: [F('T1 guess')], specDefects: ['§A — hole'] },
+    'block-review:b:p1': { questions: ['qb'], findings: [F('T9 guess')], specDefects: ['§B — hole'] },
   }
   const prompts = async delays => {
     const { calls } = await runFlow(base([B('a'), B('b')]), canned, delays)
@@ -377,7 +377,7 @@ test('the result holds counts, and full text only in the lists the user acts on'
     'block-review:a:p1': { findings: [F('T1 a very long finding key')], questions: ['q'] },
     'block-compact:a:p1': { flagged: ['blocks/a.md:9 — kept'] },
   })
-  assert.deepEqual(Object.keys(result), ['stopReason', 'commitMessage', 'passes', 'blocks', 'questions', 'prdDefects', 'prdFixes', 'cuts', 'progressFixes', 'flagged'])
+  assert.deepEqual(Object.keys(result), ['stopReason', 'commitMessage', 'passes', 'blocks', 'questions', 'specDefects', 'specFixes', 'cuts', 'progressFixes', 'flagged'])
   for (const p of result.passes) for (const v of Object.values(p)) assert.equal(typeof v, 'number')
   for (const b of Object.values(result.blocks)) for (const v of Object.values(b)) assert.equal(typeof v, 'number')
   assert.ok(!JSON.stringify({ passes: result.passes, blocks: result.blocks }).includes('finding key'))
@@ -385,11 +385,11 @@ test('the result holds counts, and full text only in the lists the user acts on'
 })
 
 test('the refine message holds the stop reason, the totals and one line per unfrozen block', async () => {
-  const { result } = await runFlow(base([B('a'), B('b', 0), B('d', 4, 'done')], { prdPath: '/plans/cart-checkout/PRD.md' }), {
-    'block-review:a:p1': { findings: [F('T1'), F('T2', 'Low')], tasks: 4, prdDefects: ['§A — hole: x'], questions: ['q1'] },
+  const { result } = await runFlow(base([B('a'), B('b', 0), B('d', 4, 'done')], { specPath: '/plans/cart-checkout/SPEC.md' }), {
+    'block-review:a:p1': { findings: [F('T1'), F('T2', 'Low')], tasks: 4, specDefects: ['§A — hole: x'], questions: ['q1'] },
     'block-compact:a:p1': { tasks: 3, merged: ['T2+T3'], flagged: ['blocks/a.md:9 — kept'] },
     'block-draft:b:p1': { tasks: 5 },
-    'prd-apply:p1': { fixes: [{ change: '§A — x → y', evidence: '§B', severity: 'Low', blocks: ['a'] }] },
+    'spec-apply:p1': { fixes: [{ change: '§A — x → y', evidence: '§B', severity: 'Low', blocks: ['a'] }] },
     'progress-review:p2': { findings: [{ ...F('edge a → b'), blocks: [] }] },
     'block-review:b:p2': { findings: [F('T1')], tasks: 6 },
     'block-compact:b:p2': { tasks: 6 },
@@ -402,7 +402,7 @@ test('the refine message holds the stop reason, the totals and one line per unfr
     '- Progress-review fixes: 1',
     '- Block reviews: 4; 3 fixes, 2 fresh at Medium or above',
     '- Block compactions: 2',
-    '- PRD fixes: 1',
+    '- Spec fixes: 1',
     '- Questions: 1; flagged passages: 1',
     '',
     '- a: 3 tasks, 2 reviews, 2 fixes',
@@ -411,13 +411,13 @@ test('the refine message holds the stop reason, the totals and one line per unfr
 })
 
 test('every agent gets the shared reading list, its own step file, and the plan paths', async () => {
-  const { calls } = await runFlow(base([B('a', 0)], { repoHint: '~/code/api' }), { 'block-review:a:p2': { findings: [F('T1 nit', 'Low')], prdDefects: ['§X — hole'] } })
-  const steps = ['progress-cut', 'progress-review', 'block-draft', 'block-review', 'block-compact', 'prd-apply']
+  const { calls } = await runFlow(base([B('a', 0)], { repoHint: '~/code/api' }), { 'block-review:a:p2': { findings: [F('T1 nit', 'Low')], specDefects: ['§X — hole'] } })
+  const steps = ['progress-cut', 'progress-review', 'block-draft', 'block-review', 'block-compact', 'spec-apply']
   assert.deepEqual([...new Set(calls.map(c => c.step))].sort(), [...steps].sort())
   for (const c of calls) {
     assert.ok(c.prompt.includes(`instructions:\n- ~/.claude/skills/ralph/references/progress/step.md\n- ~/.claude/skills/ralph/references/progress/${c.step}.md\n\n`))
     assert.equal(c.phase, c.step === 'block-draft' ? 'block-review' : c.step)
-    assert.equal(c.params.prdPath, '/p/PRD.md')
+    assert.equal(c.params.specPath, '/p/SPEC.md')
     assert.equal('repoHint' in c.params, c.step === 'progress-cut')
     assert.ok(!c.schema.required.some(k => /sha/i.test(k)), `${c.label} is asked for a commit`)
   }
