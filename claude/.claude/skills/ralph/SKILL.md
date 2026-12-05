@@ -51,8 +51,8 @@ Review points, each by an agent that did not write the work:
 | Point | Reviewer |
 |---|---|
 | PRD | `review-flow` on the plan (`refine plan`) |
-| Block structure | the structure step of `refine progress`, never the agent that cut it |
-| Block checklists | the review step of `refine progress`, in the pass after the draft |
+| Block structure | the `progress-review` step of `refine progress`, never the agent that cut it; a later pass's `progress-cut` re-judges the split |
+| Block checklists | the `block-review` step of `refine progress`, in the pass after the draft |
 | PRD fixes made by `refine progress` | the next review of each block they affect; all are listed for the user |
 | Every task | a fresh agent: `/code-review` and the `testing` check, before the commit |
 | Every deliverable | `review-flow` over its whole diff |
@@ -77,7 +77,7 @@ The request is free text. Its first words usually name the verb; otherwise route
 | `change <what>` | Edit the PRD's design, or blocks and tasks, by hand |
 | `refine plan` | Review loop over the plan: refactor → perf → correctness → tidy (compaction), until converged |
 | `create progress` | Cut the PRD into blocks and show the structure: blocks, dependencies, critical path |
-| `refine progress` | In passes over the whole plan: draft, review, fix and compact every block's checklist, fix mechanical PRD defects, and check the cut and the interfaces between blocks, until converged |
+| `refine progress` | In passes over the whole plan: re-judge the block split, check the blocks against each other, draft, review, fix and compact every block's checklist, and fix mechanical PRD defects, until converged |
 | `run` | Implement: one workflow per runnable block, landing each as it finishes |
 | `status` | Show where the plan stands |
 | `review` / `compact` | One pass of the plan correctness review, or of plan compaction |

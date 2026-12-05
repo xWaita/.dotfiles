@@ -17,6 +17,12 @@ Judge a cut as a schedule, never one block at a time. A block's weight is its un
 - Under `parallel: 1` blocks run one at a time and no cut shortens the schedule.
 - A repository boundary is a common cut, not a required one. A change tightly coupled across two repos is one block spanning both, with one worktree per repo.
 - Two blocks so coupled that one cannot be reviewed or proven without the other's unmerged code are one block.
+- A cut is re-judged whenever block weights move, not only when it is first made. A re-cut costs a full review of every block it touches, so its bar is higher:
+  - a split must shorten the critical path or some block's wait by several tasks, never one or two;
+  - a merge or a removal must lengthen neither.
+
+  While the weights stand still, no re-cut therefore undoes another.
+- Only a `todo` block holding no ticked task is split, merged or removed: a ticked task's code already sits on that block's branch.
 - Finished blocks (`references/layout.md` § blocks/<name>.md) do not count toward the cut. Work added to a plan after they finished is cut among itself by the rules above, so it defaults to one new block.
 
 ## Edges

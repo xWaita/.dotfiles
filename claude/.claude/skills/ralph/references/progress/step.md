@@ -4,7 +4,15 @@
 
 You are one agent of `/ralph create progress` or `/ralph refine progress`. Together they make a ralph plan executable: cut into blocks that finish soonest when run in parallel, every task specified well enough that a cold agent implements it without guessing, each task sized to its two agents, and every decision stated in one place.
 
-`refine progress` runs passes over the whole plan. In each pass, every block that needs it is drafted or reviewed and then compacted, all blocks in parallel; then one agent fixes the PRD defects those agents reported; then one agent checks the block structure. A block is reviewed again only when the last pass changed it at Medium or above, and the loop ends when no block was.
+`refine progress` runs passes over the whole plan. Each pass has five steps, in this order:
+
+1. `progress-cut` — one agent alone creates the index when the plan has none, and otherwise works toward the best block split.
+2. `progress-review` — one agent alone checks the blocks against the index, the PRD and each other.
+3. `block-review` — every block that needs it is drafted or reviewed, all blocks in parallel.
+4. `block-compact` — each block its review edited is compacted.
+5. `prd-apply` — one agent alone fixes the PRD defects the other steps reported.
+
+A block is reviewed again only when a step changed it at Medium or above or `progress-cut` re-cut it. The loop ends when no block is owed a review and no step has anything left to check. `create progress` runs the first two steps once.
 
 - `prdPath` is the spec. `progressPath` is the index of the blocks that implement it, and `blocksDir` holds one checklist file per block. Read the PRD and the index in full. The plan directory is the one holding `prdPath`.
 - Invoke the `ai-md` skill, then read `layout.md`, `prd.md`, `tasks.md` and `blocks.md` in `~/.claude/skills/ralph/references/`. These are the only standard the plan is held to: judge against them, and never against a rule stated in these instructions instead.
@@ -14,7 +22,7 @@ You are one agent of `/ralph create progress` or `/ralph refine progress`. Toget
 - Never commit, and never run a git command that changes the index or the work tree (`add`, `commit`, `stash`, `checkout`, `restore`, `reset`). The main session commits the plan once when the run ends, so until then uncommitted edits in the plan files are the earlier steps' work, and one such command would destroy it.
 - When the file you are to write already holds part of your own step's work, an earlier attempt at your step died: build on that work rather than rewriting it.
 - A block whose status is `running`, `done` or `merged` is frozen: never edit its file, move a task into or out of it, or change its rows or edges. A `done` or `merged` block is finished per `layout.md`: read what it covers from the code.
-- `python3 ~/.claude/skills/ralph/scripts/plan.py citations <plan dir>` prints one line per citation that the PRD no longer resolves. `… plan.py schedule <plan dir>` prints each block's task counts, its wait and the critical path.
+- `python3 ~/.claude/skills/ralph/scripts/plan.py citations <plan dir>` prints one line per citation that the PRD no longer resolves. `… plan.py schedule <plan dir>` prints each block's task counts, its wait and the critical path. Take every count of top-level tasks you report from the `tasks` that `schedule` prints: the loop compares the counts that different agents report.
 
 ## What you report
 
@@ -22,13 +30,13 @@ If you conclude you must not do the work, report `blocked` true with the reason 
 
 Each list below exists in your report only when your instructions name it.
 
-- **`prdDefects`**: defects in `PRD.md`. Only the PRD step edits the PRD, so every other agent reports a defect and never bends a checklist around it. One entry per defect: `§<heading> — <false premise | contradiction | hole>: <the defect>. Evidence: <file:line or §heading>. Blocks: <the task or cut it stops>`. `handledDefects` lists the defects earlier passes already handled: never report one again.
-- **`structureIssues`**: defects only the structure step can fix, each as `file:line — the defect`: a rule in `progressPath` wrong against the code; a task that belongs in another block, or needs another block's output with no edge to it; two blocks stating one fact differently.
+- **`prdDefects`**: defects in `PRD.md`. Only `prd-apply` edits the PRD, so every other agent reports a defect and never bends a checklist around it. One entry per defect: `§<heading> — <false premise | contradiction | hole>: <the defect>. Evidence: <file:line or §heading>. Blocks: <the task or cut it stops>`. `handledDefects` lists the defects earlier passes already handled: never report one again.
+- **`progressIssues`**: defects only `progress-review` can fix, each as `file:line — the defect`: a rule in `progressPath` wrong against the code; a task that belongs in another block, or needs another block's output with no edge to it; two blocks stating one fact differently.
 - **`questions`**: a fix that falls into a class in `~/.claude/skills/common/intent-questions.md` follows that file's unattended-loop rules. In a checklist, such a fix mostly adds or drops scope: a task for a capability the PRD does not commit to, or a committed item the plan chose to defer. `openQuestions` lists the questions already raised.
 
 ## Findings
 
-The review and structure steps report findings.
+`progress-cut`, `progress-review` and `block-review` report findings.
 
 - Check every finding against the plan and the code, and drop what you cannot point at.
 - Rate each per `~/.claude/skills/common/rating.md`, as plan mechanics.

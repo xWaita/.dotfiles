@@ -147,12 +147,12 @@ Each file has one writer at a time, so nothing in a plan directory is ever merge
 
 | File | Writer |
 |---|---|
-| `PRD.md` | the user and the main session; `refine plan` while it runs; the PRD step of `refine progress` while that step runs |
-| `PROGRESS.md` | the main session; the create agent of `create progress`; the structure step of `refine progress` while that step runs |
-| `blocks/<name>.md` | the block's own workflow agents while one runs on it; the PRD step (citations only) and the structure step of `refine progress`, each while it runs; otherwise the main session |
+| `PRD.md` | the user and the main session; `refine plan` while it runs; the `prd-apply` step of `refine progress` while it runs |
+| `PROGRESS.md` | the main session; the `progress-cut` and `progress-review` steps of `create progress` and `refine progress`, each while it runs |
+| `blocks/<name>.md` | the block's own workflow agents while one runs on it; the `progress-cut`, `progress-review` and `prd-apply` (citations only) steps of `create progress` and `refine progress`, each while it runs; otherwise the main session |
 | a block's worktrees | the block's run agents |
 
-- In `refine progress`, a block's draft, review and compact agents run one after another, and the PRD step and the structure step each run with no other agent live, so every file still has one writer at a time.
+- In `refine progress`, a block's draft, review and compact agents run one after another, and `progress-cut`, `progress-review` and `prd-apply` each run with no other agent live, so every file still has one writer at a time.
 - A run agent writes only its block file and its block's worktrees. When what it built diverges from the PRD, it records that in the block's Log; the main session folds it into `PRD.md` when the block finishes.
 - `status` and `finished` are written only by the main session.
 

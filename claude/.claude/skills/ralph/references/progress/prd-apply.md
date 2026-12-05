@@ -1,4 +1,4 @@
-# Ralph progress: PRD
+# Ralph progress: prd-apply
 
 > Self-describing: fold future learnings into this file directly — never into Claude memory (memory does not transfer between machines). Keep it generic, concise, well-structured.
 
