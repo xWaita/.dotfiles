@@ -4,63 +4,93 @@
 
 The main session's instructions for `/ralph create progress` and `/ralph refine progress`: make a plan's `PROGRESS.md` and block files well-cut, well-specified and well-sized for implementing its `PRD.md`.
 
-On a versioned plan, either verb is the user's request to commit: the cut, each draft, and each round's review fixes and compaction are separate commits of plan files, by path. The loop edits `PROGRESS.md` and the block files only. It never touches code or the PRD: spec defects come back as plan issues, for `/ralph refine plan` or the user.
+On a versioned plan, either verb is the user's request to commit plan files, by path: the cut, each draft, each review's fixes, each compaction, and each pass's PRD fixes and structural fixes are separate commits. The agents write `PRD.md`, `PROGRESS.md` and the block files as `references/layout.md` § Write ownership allows, and never touch code.
 
 ## 1. Resolve
 
 - The plan directory comes from `SKILL.md` § Plan resolution. `PRD.md` must sit directly inside it; when it does not, name the path you looked for and stop.
-- `draft` is true when `PROGRESS.md` does not exist. A pre-block `PROGRESS.md` is converted first, per `references/layout.md` § Other shapes.
+- A pre-block `PROGRESS.md` is converted first, per `references/layout.md` § Other shapes.
 - `versioned` is whether `git -C <plan dir> rev-parse --is-inside-work-tree` succeeds. When it does, `git check-ignore -q <plan dir>` must fail (not ignored), or nothing could be committed: say so and stop.
 - Which verb:
-  - `create progress`: `maxRounds` 0. The loop cuts and drafts, with no review rounds, so the user can edit by hand first. When `PROGRESS.md` already exists, say so, point at `refine progress` and stop.
-  - `refine progress`: `maxRounds` 50, or the number of rounds the request names. The cap is a backstop against churn, not a target.
-- `blocks` is the blocks the request names, else empty. Named blocks get their rounds only and the cut is left alone; each must already have tasks.
-- `settings` is whatever the request says about `PROGRESS.md`'s frontmatter keys ("split", "no MRs", "at most two at a time"), as `key: value` pairs, used only when drafting. `repoHint` is the repository the request names, else `git rev-parse --show-toplevel` of the working directory, else empty.
+  - `create progress`: when `PROGRESS.md` already exists, say so, point at `refine progress` and stop. Otherwise do § 3 and stop there, so the user can edit the structure by hand before refining it.
+  - `refine progress`: when `PROGRESS.md` does not exist, do § 3 and carry straight on to § 4 without waiting for the user. Otherwise start at § 4.
+- `maxPasses` is 100, or the number of passes the request names. It is a guard against a runaway loop, not a target.
+- `only` is the blocks the request names, else empty. When blocks are named, the first pass reviews only those and the set of blocks is not changed. A block with no tasks is drafted whether named or not.
+- For § 3: `settings` is whatever the request says about `PROGRESS.md`'s frontmatter keys ("split", "no MRs", "at most two at a time"), as `key: value` pairs. `repoHint` is the repository the request names, else `git rev-parse --show-toplevel` of the working directory, else empty.
 
-Read nothing else yourself — not the PRD, not the code. Every agent that needs them reads them in its own context, which keeps this session's small.
+Read nothing else yourself — not the PRD, not the code, not the block files. Every agent that needs them reads them in its own context, which keeps this session's small.
 
 ## 2. Preconditions
 
 Stop and tell the user when any fails:
 
-- No block workflow of `/ralph run` is live on this plan. Blocks marked `running`, `done` or `merged` are left untouched; a named block must be none of these unless its run was interrupted.
+- No block workflow of `/ralph run` is live on this plan. Blocks marked `running`, `done` or `merged` are left untouched; a named block must be none of these.
 - The plan directory is readable and writable from this session. Outside the working directory, add it with `/add-dir`.
 - Versioned: `git status --porcelain -- <plan dir>` is empty. Otherwise ask whether the edits are the user's (the first commit would absorb them) or an interrupted run of this loop — "interrupted" means proceed. The rest of that tree may be dirty: commits name the plan files by path.
 - Versioned: the session can commit without a prompt per tool call (auto or bypass mode, or allow rules); otherwise the run stalls on a permission prompt.
 
-## 3. Run the loop
+## 3. Create
+
+Start one agent with the Agent tool, outside any workflow, with this prompt and every path absolute:
+
+```
+Read these files in order and follow them together as your instructions:
+- ~/.claude/skills/common/flow-step.md
+- ~/.claude/skills/ralph/references/progress/step.md
+- ~/.claude/skills/ralph/references/progress/create.md
+
+Parameters:
+- prdPath: <plan dir>/PRD.md
+- progressPath: <plan dir>/PROGRESS.md
+- blocksDir: <plan dir>/blocks
+- versioned: <true | false>
+- repoHint: <repoHint>
+- settings: <settings>
+```
+
+Show the user its report: the blocks with their estimated tasks and summaries, the dependency diagram from `PROGRESS.md`, and the critical path. Under `create progress`, also relay its PRD defects and questions. Under `refine progress`, pass its PRD defects to § 4 as `prdDefects` and hold its questions for § 5.
+
+## 4. Run the loop
+
+Run `python3 scripts/plan.py schedule <plan dir>` from this skill's directory. Each entry of its `blocks` gives the `name`, `status`, `tasks` and `open` that the loop takes.
 
 Workflow rejects a `scriptPath` outside the working directory, so read `scripts/progress.js` from this skill's directory and pass its text as `script`, with `args`:
 
 ```json
-{"prdPath": "<plan dir>/PRD.md", "progressPath": "<plan dir>/PROGRESS.md", "blocksDir": "<plan dir>/blocks", "versioned": false, "draft": false, "blocks": [], "maxRounds": 50, "repoHint": "", "settings": ""}
+{"prdPath": "<plan dir>/PRD.md", "progressPath": "<plan dir>/PROGRESS.md", "blocksDir": "<plan dir>/blocks", "versioned": false, "blocks": [{"name": "cart", "status": "todo", "tasks": 0, "open": 0}], "only": [], "maxPasses": 100, "prdDefects": []}
 ```
 
-All paths absolute.
+All paths absolute. The loop runs passes over the whole plan. Each pass has four steps:
 
-- **Cut**, one agent with the plan to itself: on a draft it writes `PROGRESS.md` and an empty file per block; otherwise it checks the block structure and fixes it, moving tasks between blocks and adding a block for PRD items nothing covers, where needed.
-- **Draft**, one agent per block that has no tasks: writes the block's checklist from the PRD and the code.
-- **Round**, one agent per block, all blocks in parallel: reviews every unticked task and the whole checklist, fixes, then compacts. A block repeats rounds until one fixes no fresh Medium-or-higher finding and merges no tasks.
-- Then the cut runs again, on whatever the rounds changed, and only the blocks it changes get further rounds. The loop ends when a cut fixes nothing significant and no block file changed after it.
+- **Review**, one agent per block, all blocks in parallel. A block with no tasks is drafted, and reviewed by another agent in the next pass. Any other block is reviewed in full and fixed.
+- **Compact**, a fresh agent per block the review edited, started as soon as that block's review returns. It never sends a block back for review.
+- **PRD**, one agent alone, when a PRD defect is pending: it fixes the mechanical ones and turns the rest into questions.
+- **Structure**, one agent alone, in the first pass and in every later pass that changed a block at Medium or above or reported a structural issue: it checks the cut as a schedule, edges, coverage and the interfaces between blocks, and returns the block list the next pass works from. It may change the set of blocks only in the first pass of a run that names no blocks.
 
-Agent instructions are `references/progress/cut.md`, `draft.md` and `round.md`, all built on `references/progress/step.md` and `~/.claude/skills/common/flow-step.md`; edit those to change agent behavior. The standard they enforce is `ai-md`, `references/layout.md`, `references/blocks.md` and `references/tasks.md`; edit those to change what "well-cut", "well-specified" and "well-sized" mean.
+A block is reviewed again only when the last pass changed it at Medium or above: its own review's fresh fixes, a PRD fix that touches it, or a structural change. The loop ends when no block qualifies and no PRD defect is pending.
 
-## 4. On return
+Agent instructions are `references/progress/draft.md`, `review.md`, `compact.md`, `prd.md` and `structure.md`, each read after `~/.claude/skills/common/flow-step.md` and `references/progress/step.md`; edit those to change agent behavior. The standard they enforce is `ai-md`, `references/layout.md`, `references/prd.md`, `references/blocks.md` and `references/tasks.md`; edit those to change what "well-cut", "well-specified" and "well-sized" mean.
 
-The run returns `{stopReason, passes, blocks, intentQuestions, planIssues, flagged}`. Report the stop reason; one line per cut pass (fixed and declined findings, fresh Medium+ count, blocks sent to rounds); then per block its own stop reason and one line per round (review fixed and declined, fresh Medium+ count, compaction edits, short sha).
+Each pass logs its questions, PRD fixes and structural changes when it ends. Relay a question to the user when they ask how the run is going; never stop the run for one.
 
-- `drafted` — `create progress` is done. The plan can be edited by hand, then refined.
-- `converged` — the plan is ready for `/ralph run` once the plan issues and intent questions below are settled; with none, it is ready now.
-- `cap` — a block hit its round cap, or the cut and the rounds kept changing each other's work. Rerun if the per-round Medium+ counts were still falling; if flat, the loop is churning on something only the user can settle, usually a plan issue.
-- `blocked: …` — relay the agent's reason.
+## 5. On return
 
-Then list, deduplicated, what the loop left for the user:
+The run returns `{stopReason, passes, blocks, questions, prdFixes, structural, flagged}`. `passes` and `blocks` hold counts only. Report:
 
-- **Plan issues**: defects in the PRD that blocked a task from being specified or a block from being cut. Fix them (or run `/ralph refine plan`) and rerun.
-- **Intent questions**: scope the loop would not add or drop on its own.
-- **Flagged**: passages compaction was unsure about and kept.
+1. The stop reason.
+   - `converged` — the plan is ready for `/ralph run` once the questions below are settled; with none, it is ready now.
+   - `cap` — the loop reached `maxPasses`, or the Workflow tool's limit on agents per run. The last passes' counts show which blocks were still changing; rerun to continue.
+   - `blocked: …` — relay the agent's reason.
+2. One line per pass: blocks drafted, blocks reviewed, fresh Medium+ fixes, compactions, PRD fixes, structural changes, questions.
+3. One line per block: tasks, drafts, reviews, fixes, fresh Medium+ fixes, compactions.
+4. In full, deduplicated, what the user must act on:
+   - **Questions** (`questions`, plus those held from § 3): decisions the loop would not make. After settling them, by hand or with `/ralph change`, rerun `refine progress` naming the blocks the answers touch.
+   - **PRD fixes** (`prdFixes`): every edit the loop made to the spec, with what it said before, what it says now and the evidence. Each is the user's to overrule.
+   - **Structural changes** (`structural`): what changed in the cut, the edges and between blocks.
+   - **Flagged** (`flagged`): passages compaction was unsure about and kept.
+5. The output of `python3 scripts/plan.py citations <plan dir>` when it prints anything, then the schedule from `python3 scripts/plan.py schedule <plan dir>`: blocks with their task counts, and the critical path.
 
 If the workflow errors instead, or its stop reason is `blocked` on a step that `failed`, an agent died. The usual cause is a usage limit that Claude Code did not wait out; it waits only in an interactive terminal session (Claude Code workflows doc, "When a run hits your usage limit").
 
-- Leave the plan files alone and relaunch once. When the failure notice carries a `<recovery>` call (`scriptPath` plus `resumeFromRunId`), use it: it replays the finished steps and keeps the ledgers. Otherwise run the loop again from § 3. Either way the relaunched step carries the unfinished edits forward.
+- Leave the plan files alone and relaunch once. When the failure notice carries a `<recovery>` call (`scriptPath` plus `resumeFromRunId`), use it: it replays the finished steps and keeps the ledgers. Otherwise run the loop again from § 4. Either way the relaunched step carries the unfinished edits forward.
 - Report a second failure at the same step instead of relaunching again.

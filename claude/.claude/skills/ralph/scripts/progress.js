@@ -1,21 +1,23 @@
 export const meta = {
   name: 'ralph-progress',
-  description: 'Cut a ralph plan into blocks, draft each block checklist, then review, fix and compact the blocks in parallel until neither the cut nor a checklist changes',
+  description: 'Refine a ralph plan in passes over all its blocks: draft or review each checklist and compact it, fix the mechanical PRD defects, then check the cut and the interfaces between blocks, until a pass changes no block at Medium or above',
   phases: [
-    { title: 'Cut', detail: 'draft PROGRESS.md, or check the block structure against the conventions and fix it' },
-    { title: 'Draft', detail: 'per block with no tasks: write its checklist from the PRD and the code' },
-    { title: 'Round', detail: 'per block, one agent: check every task and the whole checklist, fix; then compact' },
+    { title: 'Review', detail: 'per block, in parallel: draft an empty checklist, otherwise review all of it and fix' },
+    { title: 'Compact', detail: 'per block the review changed: tighten the wording, merge under-floor tasks' },
+    { title: 'PRD', detail: 'one agent alone: fix the mechanical PRD defects the blocks reported' },
+    { title: 'Structure', detail: 'one agent alone: check the cut as a schedule and the interfaces between blocks' },
   ],
 }
 
-// args: {prdPath, progressPath, blocksDir: string (absolute), versioned: boolean, draft: boolean,
-//        blocks: string[], maxRounds: number, repoHint: string, settings: string}
+// args: {prdPath, progressPath, blocksDir: string (absolute), versioned: boolean,
+//        blocks: [{name, status, tasks, open}], only: string[], maxPasses: number, prdDefects: string[]}
 // The agents' instructions live in ../references/progress/; this script only sequences them and checks what they report.
-const { maxRounds = 50, draft = false, versioned = false, blocks: named = [], repoHint = '', settings = '', ...plan } = args
+const { maxPasses = 100, versioned = false, blocks: initial, only = [], prdDefects: seeded = [], ...plan } = args
 const REFS = '~/.claude/skills/ralph/references/progress'
-// A cut and a round can undo each other; this bounds the exchange.
-const MAX_CUTS = 5
+const SHARED = ['~/.claude/skills/common/flow-step.md', `${REFS}/step.md`]
 const FROZEN = ['running', 'done', 'merged']
+// The Workflow tool fails every agent() past 1000 in one run.
+const MAX_AGENTS = 950
 
 const obj = properties => ({ type: 'object', properties, required: Object.keys(properties) })
 const str = description => ({ type: 'string', description })
@@ -23,14 +25,17 @@ const bool = description => ({ type: 'boolean', description })
 const int = description => ({ type: 'integer', description })
 const list = (items, description) => ({ type: 'array', items, description })
 const SEVERITY = { type: 'string', enum: ['Critical', 'High', 'Medium', 'Low'] }
-const finding = where => obj({
+const finding = (where, extra = {}) => obj({
   key: str(`${where} — the gap, in a few words`),
   severity: SEVERITY,
   fresh: bool('false when the ledger already holds this finding, however reworded'),
   outcome: { type: 'string', enum: ['fixed', 'declined', 'question'] },
   reason: str('why it was declined; empty otherwise'),
+  ...extra,
 })
 const QUESTIONS = list(str('file:line — the question, consumers, cost, migration'), 'decisions left for the user, per common/intent-questions.md')
+const DEFECTS = list(str('a PRD defect, in the form step.md gives'), 'defects in PRD.md, for the PRD step')
+const ISSUES = list(str('file:line — the defect'), 'defects in PROGRESS.md or between blocks, for the structure step')
 
 // Every field is required, so an agent that declines the work needs `blocked` to say so instead of inventing values.
 const COMMON = {
@@ -39,166 +44,255 @@ const COMMON = {
   blocked: bool('true when you did not do the work; the other fields are then empty'),
   note: str('why you stopped when blocked; otherwise empty'),
 }
-const CUT = obj({
-  blocks: list(obj({
-    name: str('the block name, as PROGRESS.md and its file name spell it'),
-    status: str('its status in PROGRESS.md'),
-    tasks: int('top-level tasks in its file, ticked or not'),
-    open: int('unticked top-level tasks in its file'),
-    changed: bool('true when this pass created the block or changed the tasks in its file'),
-  }), 'every block in PROGRESS.md after this pass'),
-  findings: list(finding('block or PROGRESS.md:line'), 'every finding on the block structure, each with its outcome; empty on a draft'),
-  prdIssues: list(str('PRD.md:line — the defect and what it stops'), 'defects in PRD.md, which this loop does not fix'),
-  resolvedIssues: list(str('an entry of planIssues, verbatim'), 'the planIssues entries this pass fixed'),
-  intentQuestions: QUESTIONS,
-  ...COMMON,
-})
-const DRAFT = obj({
-  tasks: int('top-level tasks written'),
-  planIssues: list(str('file:line — the defect and the task it blocks'), 'defects outside your block file'),
-  ...COMMON,
-})
-const ROUND = obj({
-  openTasks: int('unticked top-level tasks when you started'),
-  findings: list(finding('task id and title, or file:line'), 'every finding, each with its outcome'),
-  planIssues: list(str('file:line — the defect and the task it blocks'), 'defects outside your block file: in PRD.md, in PROGRESS.md, or in which block a task sits'),
-  intentQuestions: QUESTIONS,
-  changes: list(str('what moved, merged, cut or was rewritten, and where'), 'every compaction edit; empty when compaction was skipped'),
-  merged: bool('true when compaction merged any tasks'),
-  flagged: list(str('file:line — a passage compaction was unsure about and kept'), 'passages left for the user'),
-  ...COMMON,
-})
+const SCHEMAS = {
+  draft: obj({
+    tasks: int('top-level tasks written'),
+    prdDefects: DEFECTS,
+    structureIssues: ISSUES,
+    questions: QUESTIONS,
+    ...COMMON,
+  }),
+  review: obj({
+    openTasks: int('unticked top-level tasks when you started'),
+    findings: list(finding('task id and title, or file:line'), 'every finding, each with its outcome'),
+    underFloor: bool('true when an unticked task is under the floor of tasks.md § Task sizing'),
+    prdDefects: DEFECTS,
+    structureIssues: ISSUES,
+    questions: QUESTIONS,
+    ...COMMON,
+  }),
+  compact: obj({
+    changes: list(str('what moved, merged, cut or was rewritten, and where'), 'every compaction edit'),
+    merged: list(str('the merged checkbox and the tasks it now holds'), 'one entry per merge; empty when none'),
+    flagged: list(str('file:line — a passage you were unsure about and kept'), 'passages left for the user'),
+    ...COMMON,
+  }),
+  prd: obj({
+    fixes: list(obj({
+      change: str('§heading — what the PRD said, then what it says now'),
+      evidence: str('the file:line or §heading that settles it'),
+      severity: SEVERITY,
+      blocks: list(str('a block name'), 'unfrozen blocks whose tasks cite, build or pin what changed'),
+    }), 'every edit to PRD.md'),
+    declined: list(str('the defect — why it is not one'), 'reports that were not defects'),
+    questions: QUESTIONS,
+    ...COMMON,
+  }),
+  structure: obj({
+    blocks: list(obj({
+      name: str('the block name, as PROGRESS.md and its file name spell it'),
+      status: str('its status in PROGRESS.md'),
+      tasks: int('top-level tasks in its file, ticked or not'),
+      open: int('unticked top-level tasks in its file'),
+    }), 'every block in PROGRESS.md after this pass'),
+    findings: list(finding('block or PROGRESS.md:line', {
+      blocks: list(str('a block name'), 'blocks whose files the fix edited or created; empty when it edited none'),
+    }), 'every finding on the block structure, each with its outcome'),
+    prdDefects: DEFECTS,
+    questions: QUESTIONS,
+    ...COMMON,
+  }),
+}
+const PHASE = { draft: 'Review', review: 'Review', compact: 'Compact', prd: 'PRD', structure: 'Structure' }
 
-const instruct = (file, values) =>
-  `Read ${REFS}/${file} and follow it as your instructions.\n\nParameters:\n` +
-  Object.entries(values).map(([k, v]) => `- ${k}: ${v}`).join('\n')
+const instruct = (step, params) =>
+  `Read these files in order and follow them together as your instructions:\n${[...SHARED, `${REFS}/${step}.md`].map(f => `- ${f}`).join('\n')}\n\nParameters:\n` +
+  Object.entries(params).map(([k, v]) => `- ${k}: ${v}`).join('\n')
 
+let pass = 0
+let spawned = 0
 // agent() yields null when it dies on an API error after retries.
-async function run(file, values, opts) {
-  const result = await agent(instruct(file, values), opts)
-  if (!result) throw new Error(`${opts.label} failed; the plan files may hold its unfinished work`)
+async function run(step, subject, params) {
+  spawned++
+  const label = `${step}:${subject ? `${subject}:` : ''}p${pass}`
+  const result = await agent(instruct(step, { ...plan, versioned, ...params }), { label, phase: PHASE[step], schema: SCHEMAS[step] })
+  if (!result) throw new Error(`${label} failed; the plan files may hold its unfinished work`)
+  if (result.blocked) throw new Error(`${label}: ${result.note}`)
   return result
 }
-
 // A step that changed a versioned plan must have committed it, or the next step builds on work the loop never recorded.
-const uncommitted = (r, changed) => versioned && changed && r.shaBefore === r.shaAfter
+const committed = (label, r, changed) => {
+  if (versioned && changed && r.shaBefore === r.shaAfter) throw new Error(`${label} in pass ${pass} edited the plan but left it uncommitted`)
+}
 
-const state = {}            // per block: {stopReason, drafted, ledger, rounds}
-const passes = []           // per cut pass: {n, fixed, declined, significant, blocks, sha}
-const cutLedger = []
-const intentQuestions = []
-const planIssues = []
+let blocks = initial
+let defects = [...seeded]   // PRD defects no PRD step has seen yet
+let issues = []             // structure issues no structure step has seen yet
+let queue = new Set(only.length ? only : initial.map(b => b.name))   // blocks owed a review
+let next = new Set()
+const state = {}            // per block: {ledger, changes, ...counts}
+const at = name => (state[name] ??= { ledger: [], changes: [], drafts: 0, reviews: 0, fixed: 0, significant: 0, compactions: 0 })
+const handled = []          // PRD defects a PRD step fixed, declined or turned into a question
+const structureLedger = []
+const barren = new Set()    // blocks whose draft found nothing to build
+const passes = []
+const questions = []
+const prdFixes = []
+const structural = []
 const flagged = []
 const addNew = (into, items) => items.forEach(i => { if (!into.includes(i)) into.push(i) })
-const base = { ...plan, versioned }
-let touched = false         // any draft or round changed a block file since the last cut
+const live = b => !FROZEN.includes(b.status)
+const owed = b => live(b) && (b.tasks ? queue.has(b.name) : !barren.has(b.name))
+const names = bs => bs.map(b => b.name).sort().join(', ')
+const ledgerEntry = ({ key, severity, outcome }) => ({ key, severity, outcome })
+const significant = f => f.outcome === 'fixed' && f.fresh && f.severity !== 'Low'
+const raise = qs => qs.forEach(q => {
+  if (questions.includes(q)) return
+  questions.push(q)
+  log(`pass ${pass} question: ${q}`)
+})
+// Records an edit another agent made to a block, and queues the block when the edit is Medium or above.
+const touch = (name, change, requeue) => {
+  if (!blocks.some(b => b.name === name && live(b))) return
+  at(name).changes.push(change)
+  if (requeue) next.add(name)
+}
+const result = stopReason => ({
+  stopReason,
+  passes,
+  blocks: Object.fromEntries(blocks.map(b => {
+    const { ledger, changes, ...counts } = at(b.name)
+    return [b.name, { tasks: b.tasks, ...counts }]
+  })),
+  questions,
+  prdFixes,
+  structural,
+  flagged,
+})
 
-// Draft a block that has no tasks, then run rounds on it until one changes nothing that needs another review.
-async function refine(b) {
-  if (!state[b.name]) state[b.name] = { stopReason: '', drafted: 0, ledger: [], rounds: [] }
-  const s = state[b.name]
-  const mine = { ...base, block: b.name, blockPath: `${plan.blocksDir}/${b.name}.md` }
+// One block's turn in a pass. It only reads shared state: the pass folds what it returns, in block order, so no prompt
+// depends on which agent finished first and a resumed run rebuilds every prompt unchanged.
+async function turn(b, shared) {
+  const mine = { block: b.name, blockPath: `${plan.blocksDir}/${b.name}.md`, ...shared }
   try {
-    if (!b.tasks) {
-      const d = await run('draft.md', mine, { label: `draft:${b.name}`, phase: 'Draft', schema: DRAFT })
-      if (d.blocked) { s.stopReason = `blocked: draft: ${d.note}`; return s }
-      if (uncommitted(d, true)) { s.stopReason = `blocked: draft left the block file uncommitted at ${d.shaBefore || 'no commit'}`; return s }
-      s.drafted = d.tasks
-      touched = true
-      addNew(planIssues, d.planIssues)
-      log(`${b.name}: drafted ${d.tasks} tasks`)
-    }
-    if (!maxRounds) { s.stopReason = 'drafted'; return s }
-    s.stopReason = 'cap'
-    for (let n = 1; n <= maxRounds; n++) {
-      const r = await run('round.md', {
-        ...mine,
-        round: n,
-        openQuestions: JSON.stringify(intentQuestions),
-        ledger: JSON.stringify(s.ledger),
-      }, { label: `round:${b.name}:r${s.rounds.length + 1}`, phase: 'Round', schema: ROUND })
-      if (r.blocked) { s.stopReason = `blocked: round ${n}: ${r.note}`; break }
-      if (!r.openTasks) { s.stopReason = 'nothing to plan: every task is ticked'; break }
-      const fixed = r.findings.filter(f => f.outcome === 'fixed')
-      if (uncommitted(r, fixed.length + r.changes.length)) { s.stopReason = `blocked: round ${n} edited the block file but left it uncommitted`; break }
-      if (fixed.length + r.changes.length) touched = true
-      s.ledger.push(...r.findings.map(({ key, severity, outcome }) => ({ key, severity, outcome })))
-      addNew(planIssues, r.planIssues)
-      addNew(intentQuestions, r.intentQuestions)
-      addNew(flagged, r.flagged)
-
-      const significant = r.findings.filter(f => f.fresh && f.outcome === 'fixed' && f.severity !== 'Low').length
-      s.rounds.push({
-        fixed: fixed.length,
-        declined: r.findings.filter(f => f.outcome === 'declined').map(f => `${f.key}: ${f.reason}`),
-        significant,
-        compaction: r.changes,
-        sha: r.shaAfter,
-      })
-      log(`${b.name} round ${n}: fixed ${fixed.length}/${r.findings.length}, ${significant} fresh Medium+, ${r.changes.length} compaction edits${r.merged ? ' incl. merges' : ''}`)
-      // A merge writes a new task spec, which only a further review checks.
-      if (!significant && !r.merged) { s.stopReason = 'converged'; break }
-    }
+    if (!b.tasks) return { draft: await run('draft', b.name, mine) }
+    const s = at(b.name)
+    const review = await run('review', b.name, { ...mine, ledger: JSON.stringify(s.ledger), changes: JSON.stringify(s.changes) })
+    const edited = review.findings.some(f => f.outcome === 'fixed')
+    committed(`review:${b.name}`, review, edited)
+    if (!review.openTasks || !(edited || review.underFloor)) return { review }
+    return { review, compact: await run('compact', b.name, mine) }
   } catch (e) {
-    s.stopReason = `blocked: ${e.message}`
-  }
-  return s
-}
-
-const result = stopReason => ({ stopReason, passes, blocks: state, intentQuestions, planIssues, flagged })
-const failed = bs => bs.filter(b => state[b.name].stopReason.startsWith('blocked')).map(b => `${b.name}: ${state[b.name].stopReason}`)
-
-// Named blocks: their rounds only. The cut is left alone.
-if (named.length) {
-  const bs = named.map(name => ({ name, tasks: 1 }))
-  await pipeline(bs, refine)
-  const bad = failed(bs)
-  if (bad.length) return result(`blocked: ${bad.join('; ')}`)
-  return result(bs.some(b => state[b.name].stopReason === 'cap') ? 'cap' : 'converged')
-}
-
-for (let pass = 1; pass <= MAX_CUTS; pass++) {
-  const drafting = draft && pass === 1
-  const cut = await run('cut.md', {
-    ...base,
-    draft: drafting,
-    repoHint,
-    settings,
-    planIssues: JSON.stringify(planIssues),
-    openQuestions: JSON.stringify(intentQuestions),
-    ledger: JSON.stringify(cutLedger),
-  }, { label: `cut:p${pass}`, phase: 'Cut', schema: CUT })
-  if (cut.blocked) return result(`blocked: cut pass ${pass}: ${cut.note}`)
-  const fixed = cut.findings.filter(f => f.outcome === 'fixed')
-  if (uncommitted(cut, drafting || fixed.length)) return result(`blocked: cut pass ${pass} edited the plan but left it uncommitted`)
-  cutLedger.push(...cut.findings.map(({ key, severity, outcome }) => ({ key, severity, outcome })))
-  cut.resolvedIssues.forEach(i => { if (planIssues.includes(i)) planIssues.splice(planIssues.indexOf(i), 1) })
-  addNew(planIssues, cut.prdIssues)
-  addNew(intentQuestions, cut.intentQuestions)
-
-  const significant = cut.findings.filter(f => f.fresh && f.outcome === 'fixed' && f.severity !== 'Low').length
-  const live = cut.blocks.filter(b => !FROZEN.includes(b.status))
-  // The first pass reviews every open block; later ones only what the cut just changed.
-  const targets = live.filter(b => !b.tasks || (pass === 1 ? b.open : b.changed))
-  passes.push({
-    n: pass,
-    fixed: fixed.map(f => `${f.severity} ${f.key}`),
-    declined: cut.findings.filter(f => f.outcome === 'declined').map(f => `${f.key}: ${f.reason}`),
-    significant,
-    blocks: targets.map(b => b.name),
-    sha: cut.shaAfter,
-  })
-  log(`cut pass ${pass}: ${cut.blocks.length} blocks, fixed ${fixed.length}/${cut.findings.length}, ${significant} fresh Medium+; refining ${targets.map(b => b.name).join(', ') || 'nothing'}`)
-
-  touched = false
-  await pipeline(targets, refine)
-  const bad = failed(targets)
-  if (bad.length) return result(`blocked: ${bad.join('; ')}`)
-  if (!maxRounds) return result('drafted')
-  // Another cut is owed only when something it has not seen changed: its own significant fixes, or a block file.
-  if (!significant && !touched) {
-    return result(Object.values(state).some(s => s.stopReason === 'cap') ? 'cap' : 'converged')
+    return { failed: e.message }
   }
 }
 
-return result('cap')
+let stopReason = 'cap'
+try {
+  for (pass = 1; pass <= maxPasses; pass++) {
+    const targets = blocks.filter(owed)
+    if (spawned + 2 * targets.length + 2 > MAX_AGENTS) {
+      log(`stopping before pass ${pass}: ${spawned} agents started, and the Workflow tool allows 1000 in one run`)
+      break
+    }
+    next = new Set()
+    const asked = questions.length
+    const rec = { n: pass, drafted: 0, reviewed: 0, significant: 0, compacted: 0, prdFixes: 0, structural: 0, questions: 0 }
+    const shared = { openQuestions: JSON.stringify(questions), handledDefects: JSON.stringify(handled) }
+
+    const turns = await pipeline(targets, b => turn(b, shared))
+    const failed = turns.map((t, i) => (t ? t.failed : `${targets[i].name}: its agents returned nothing`)).filter(Boolean)
+    if (failed.length) return result(`blocked: ${failed.join('; ')}`)
+    turns.forEach(({ draft, review, compact }, i) => {
+      const b = targets[i]
+      const s = at(b.name)
+      const report = draft || review
+      addNew(defects, report.prdDefects)
+      addNew(issues, report.structureIssues)
+      raise(report.questions)
+      if (draft) {
+        committed(`draft:${b.name}`, draft, draft.tasks)
+        s.drafts++
+        rec.drafted++
+        b.tasks = b.open = draft.tasks
+        // A draft is reviewed by another agent in the next pass, never in the pass that wrote it.
+        if (draft.tasks) next.add(b.name)
+        else {
+          barren.add(b.name)
+          issues.push(`blocks/${b.name}.md — its draft found nothing to build`)
+        }
+        return
+      }
+      if (!review.openTasks) return
+      const fixes = review.findings.filter(f => f.outcome === 'fixed')
+      const fresh = fixes.filter(significant)
+      s.ledger.push(...review.findings.map(ledgerEntry))
+      s.reviews++
+      s.fixed += fixes.length
+      s.significant += fresh.length
+      rec.reviewed++
+      rec.significant += fresh.length
+      s.changes = fresh.map(f => `review fix: ${f.severity} ${f.key}`)
+      if (fresh.length) next.add(b.name)
+      if (!compact) return
+      committed(`compact:${b.name}`, compact, compact.changes.length)
+      if (compact.changes.length) {
+        s.compactions++
+        rec.compacted++
+      }
+      // A merge never queues its block; it is listed for whichever review the block gets next.
+      s.changes.push(...compact.merged.map(m => `compaction merge: ${m}`))
+      addNew(flagged, compact.flagged)
+    })
+
+    if (defects.length) {
+      const prd = await run('prd', '', { defects: JSON.stringify(defects), handledDefects: JSON.stringify(handled), openQuestions: JSON.stringify(questions) })
+      committed('prd', prd, prd.fixes.length)
+      // Every defect handed over counts as handled, so one the agent leaves out cannot keep the loop alive.
+      handled.push(...defects)
+      defects = []
+      rec.prdFixes = prd.fixes.length
+      prd.fixes.forEach(f => {
+        const text = `${f.severity} ${f.change} (${f.evidence})`
+        prdFixes.push(text)
+        log(`pass ${pass} PRD fix: ${text}`)
+        f.blocks.forEach(name => touch(name, `PRD fix: ${f.change}`, f.severity !== 'Low'))
+      })
+      raise(prd.questions)
+    }
+
+    // The structure is checked again whenever the pass changed, at Medium or above, something its last check saw.
+    if (pass === 1 || next.size || issues.length) {
+      const countOpen = pass === 1 && !only.length
+      const structure = await run('structure', '', {
+        countOpen,
+        changes: JSON.stringify(Object.fromEntries([...next].map(name => [name, at(name).changes]))),
+        issues: JSON.stringify(issues),
+        ledger: JSON.stringify(structureLedger),
+        handledDefects: JSON.stringify(handled),
+        openQuestions: JSON.stringify(questions),
+      })
+      const fixes = structure.findings.filter(f => f.outcome === 'fixed')
+      committed('structure', structure, fixes.length)
+      if (!countOpen && names(structure.blocks) !== names(blocks)) {
+        return result(`blocked: structure in pass ${pass} changed the block list, which only the first pass of a whole-plan run may: ${names(blocks)} → ${names(structure.blocks)}`)
+      }
+      blocks = structure.blocks
+      issues = []
+      structureLedger.push(...structure.findings.map(ledgerEntry))
+      rec.structural = fixes.length
+      fixes.forEach(f => {
+        const text = `${f.severity} ${f.key}`
+        structural.push(text)
+        log(`pass ${pass} structural change: ${text}`)
+        f.blocks.forEach(name => touch(name, `structural change: ${f.key}`, significant(f)))
+      })
+      addNew(defects, structure.prdDefects)
+      raise(structure.questions)
+    }
+
+    rec.questions = questions.length - asked
+    passes.push(rec)
+    queue = next
+    const again = blocks.filter(owed).map(b => b.name)
+    log(`pass ${pass}: drafted ${rec.drafted}, reviewed ${rec.reviewed} (${rec.significant} fresh Medium+ fixed), compacted ${rec.compacted}, ${rec.prdFixes} PRD fixes, ${rec.structural} structural changes; next pass: ${again.join(', ') || (defects.length ? 'the PRD step only' : 'none')}`)
+    if (!again.length && !defects.length) {
+      stopReason = 'converged'
+      break
+    }
+  }
+} catch (e) {
+  return result(`blocked: ${e.message}`)
+}
+
+return result(stopReason)

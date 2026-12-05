@@ -35,7 +35,8 @@ Refuse the run, naming the row, when:
 - a `## Worktrees` row names a repo with no `## Repos` row, or a `## Repos` path is not a git repository, or its `base` is not a branch there;
 - under `land: combined`, a `## Repos` row lacks its `branch` or `worktree`;
 - `blocking` is set under `land: combined` and the plan deadlocks per `blocks.md` § Blocking: say to use `land: split`;
-- a block named in the request depends on a block that is neither done nor selected.
+- a block named in the request depends on a block that is neither done nor selected;
+- `python3 scripts/plan.py citations <plan dir>`, run from this skill's directory, prints a citation the PRD no longer resolves: say that `/ralph refine progress` repairs them.
 
 On a rerun, first move blocks from `done` to `merged`: a block is merged when every deliverable holding its work is merged. Decide per deliverable by its MR's state (`gh pr view <branch> --json state`, `glab mr view <branch>`); with no MR, by `git -C <path> fetch origin <base>` and `git merge-base --is-ancestor <branch> origin/<base>`; failing both, ask the user.
 
@@ -97,7 +98,7 @@ The workflow returns `{stopReason, block, tasks}`; every task in `tasks` is comm
      - Send the output to a file and read only the tail of a failure. Run it in the background when it may outlast the Bash timeout, and merge nothing else into that worktree until it returns.
      - On a failure, never fix it in this session. Under `combined` with a block branch, bring the block's worktree up to the merged tip: `git -C <block worktree> merge --ff-only <plan>`. Append one unticked task to the block file: make `<check>` pass without weakening a test, with the failing tests and the tail of the output as its Spec and the `check` as its Proof. Start the block's workflow again; when it completes, land and check again.
      - When the check fails a second time, leave the block `running` and report it. Its dependents do not start.
-  3. **Fold the Log.** Read the block file's `## Log`. Where an entry records a divergence from the PRD, edit `PRD.md` to describe what was built, as current state.
+  3. **Fold the Log.** Read the block file's `## Log`. Where an entry records a divergence from the PRD, edit `PRD.md` to describe what was built, as current state, keeping citations valid per `references/prd.md`.
   4. Under `land: split`, do § 6 for the block's deliverables now, before its dependents fork from them.
   5. Set its status to `done` and its `finished` to today's date (`date +%F`). On a versioned plan, commit the plan files by path: `git -C <plan dir> add -- <plan dir>` then `git -C <plan dir> commit -m "plan: <block> done" -- <plan dir>`. A plan inside its own block worktree was already committed with each task; commit what remains the same way.
   6. Under `land: combined`, do § 6 for each repo whose deliverable is now complete.

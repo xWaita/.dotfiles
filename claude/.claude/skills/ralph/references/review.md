@@ -31,6 +31,7 @@ Check the plan against the conventions loaded above. Report a violation only whe
 - a task an agent cannot execute without guessing
 - a spec item that the code does not hold yet and no task implements
 - a contradiction between spec and checklist
+- a task restating or pinning what the PRD states, or citing a PRD heading or identifier that does not resolve (`layout.md` § blocks/<name>.md)
 - a block cut that cannot run as drawn: two unordered blocks writing the same file, a missing or false edge, a block missing its `Worktrees` rows
 
 `/ralph compact` owns wording, redundancy, and Log hygiene, so never report a compaction nit here.

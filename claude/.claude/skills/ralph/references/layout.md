@@ -105,15 +105,16 @@ graph TD
 
 ```markdown
 # cart
-Implements: PRD §Cart API, §Cart page
+Implements: PRD §Cart API; §Cart page
 
 ## Rules
 - <a fact several tasks of this block need, stated once>
 
 ## Tasks
 - [ ] **T1 — cart endpoints**
+  - PRD: §Cart API: `POST /cart/items`, `CartItem`; §Errors: `CartFull`
   - Files: `api:src/cart/routes.py`, `api:tests/test_cart_routes.py`
-  - Spec: <behavior, pinned signatures>
+  - Spec: <what the PRD does not state: private symbols, where the code attaches>
   - Reuse: `api:src/db/session.py::get_session`
   - Proof: `api: uv run pytest tests/test_cart_routes.py`
 
@@ -122,7 +123,12 @@ Implements: PRD §Cart API, §Cart page
 - <carry-forward fact>
 ```
 
-- `Implements:` names the PRD sections the block builds. Every in-scope PRD item is either already built or belongs to exactly one unfinished block.
+- `Implements:` cites the PRD sections the block builds. Every in-scope PRD item is either already built or belongs to exactly one unfinished block.
+- A task's `PRD:` line cites what the task builds from the PRD; `references/tasks.md` says what a task cites and what it pins. Both lines use one grammar:
+  - `§` and a PRD heading's text verbatim, without its `#` marks. When two headings share that text, qualify it with its parent heading: `§Cart API > Errors`.
+  - Optionally `: ` and the identifiers taken from that section, each in backticks and separated by commas. An identifier is a name the section itself uses, and it resolves when it occurs as a whole token under that heading, subsections included.
+  - `; ` between sections.
+- `python3 ~/.claude/skills/ralph/scripts/plan.py citations <plan dir>` prints every citation in an unfinished block's `Implements:` line or unticked tasks that no longer resolves, and exits non-zero when it prints any.
 - `## Rules` is optional and binds every task in the block.
 - `## Tasks` is in priority order, highest at the top; tasks run one at a time. `references/tasks.md` defines what a task pins and how large it is.
 - Task ids (`T1`, `T2`, …) are local to the block file. Nothing outside the file cites one, the PRD included, so renumbering a block touches no other file.
@@ -141,11 +147,12 @@ Each file has one writer at a time, so nothing in a plan directory is ever merge
 
 | File | Writer |
 |---|---|
-| `PRD.md` | the user and the main session; `refine plan` while it runs |
-| `PROGRESS.md` | the main session; the cut agent of `refine progress` while it runs |
-| `blocks/<name>.md` | the block's own workflow agents while one runs on it; otherwise the main session |
+| `PRD.md` | the user and the main session; `refine plan` while it runs; the PRD step of `refine progress` while that step runs |
+| `PROGRESS.md` | the main session; the create agent of `create progress`; the structure step of `refine progress` while that step runs |
+| `blocks/<name>.md` | the block's own workflow agents while one runs on it; the PRD step (citations only) and the structure step of `refine progress`, each while it runs; otherwise the main session |
 | a block's worktrees | the block's run agents |
 
+- In `refine progress`, a block's draft, review and compact agents run one after another, and the PRD step and the structure step each run with no other agent live, so every file still has one writer at a time.
 - A run agent writes only its block file and its block's worktrees. When what it built diverges from the PRD, it records that in the block's Log; the main session folds it into `PRD.md` when the block finishes.
 - `status` and `finished` are written only by the main session.
 

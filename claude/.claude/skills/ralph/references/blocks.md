@@ -2,16 +2,20 @@
 
 > Self-describing: fold future learnings into this file directly — never into Claude memory (memory does not transfer between machines). Keep it generic, concise, well-structured.
 
-When a plan is cut into blocks, how blocks depend on each other, and how their branches fork and land. Read when cutting or checking a plan's blocks, and by the main session before a run. `references/layout.md` gives the `PROGRESS.md` format.
+When a plan is cut into blocks, how blocks depend on and agree with each other, and how their branches fork and land. Read when cutting or checking a plan's blocks, and by the main session before a run. `references/layout.md` gives the `PROGRESS.md` format.
 
 ## Cutting
 
 A block buys isolation: its own worktrees and branch, so it runs while other blocks run. It costs worktrees, a merge, and under `land: split` its own final review and MR.
 
-- Default to one block. Cut a second only when it can proceed independently of the first and holds enough tasks to pay for its worktrees and branch: several, never one or two.
-- Cut for isolation, not organisation. Work that is merely a different topic stays in one block, where task order already sequences it.
+Judge a cut as a schedule, never one block at a time. A block's weight is its unticked tasks. Its **wait** is the heaviest chain of blocks it depends on, and the **critical path** is the heaviest chain in the diagram: the plan cannot finish sooner than that. `python3 ~/.claude/skills/ralph/scripts/plan.py schedule <plan dir>` prints all three.
+
+- Default to one block. Cut a second only when it can proceed independently of the first.
+- Block overhead is the counterweight to the schedule. A cut that shortens neither the critical path nor any block's wait buys nothing: work that is merely a different topic stays in one block, where task order already sequences it.
+- Split the heaviest block on the critical path first, where it holds independent halves each large enough to run alone: several tasks, never one or two.
+- A thin block is merged into a neighbour only when the merge lengthens neither the critical path nor any block's wait. A thin block that others depend on is the cut working: merged into a large block, it makes its dependents wait on work they do not need.
+- Under `parallel: 1` blocks run one at a time and no cut shortens the schedule.
 - A repository boundary is a common cut, not a required one. A change tightly coupled across two repos is one block spanning both, with one worktree per repo.
-- A block holding two independent halves, each large enough to run alone, is two blocks.
 - Two blocks so coupled that one cannot be reviewed or proven without the other's unmerged code are one block.
 - Finished blocks (`references/layout.md` § blocks/<name>.md) do not count toward the cut. Work added to a plan after they finished is cut among itself by the rules above, so it defaults to one new block.
 
@@ -21,6 +25,15 @@ A block buys isolation: its own worktrees and branch, so it runs while other blo
 - Keep edges minimal: every edge serialises two blocks.
 - **Disjoint files.** Two blocks with no path between them in the diagram may run at the same time, so in every repo they share they must write disjoint files. When they would write the same file, add an edge or merge the blocks.
 - An edge between blocks in different repos means the dependent needs code that is unmerged in another repo. The dependent block's `## Rules` must say how it sees that code (for example a path dependency on the dependency's worktree). When there is no way, the plan sets `blocking`.
+
+## Interfaces
+
+A fact that one block's tasks state and another block's tasks must match (a unit, a status code, a field, a model shape, a path, a symbol) has one home, by `references/tasks.md` § Tasks:
+
+- A fact the PRD states is cited by both blocks and stated by neither.
+- A fact that is not spec and that every block needs sits in `PROGRESS.md`'s `## Rules`.
+- Any other fact belongs to the block that produces it: the task that writes the file or symbol pins it, and a consuming block names it exactly as that task does. Where the two differ, the producing block's checklist wins and the consumer conforms.
+- Two blocks with no path between them have no producer for a fact they share. It belongs in the PRD or in `## Rules`, or the blocks need an edge.
 
 ## Landing
 

@@ -8,8 +8,12 @@ What a task in a block's checklist pins, and how large it is. Read when drafting
 
 Structure the checklist as phases of features, each feature a working unit including any required tests.
 
-- Every PRD item the block implements is implemented by some task, and every task traces back to a PRD item. Deferred items get no task; a task touching a surface a deferred item shapes must leave that item buildable without reworking the task's output. Neither the PRD nor the checklist restates what the other owns.
-- Pin per task: exact file paths and the signatures or symbols within them, plus existing utilities to reuse with their paths. The implementing agent cannot ask a follow-up question, so anything left unstated is guessed silently. Exception: a decision the existing code already settles unambiguously need not be pinned.
+- Every PRD item the block implements is implemented by some task, and every task traces back to a PRD item through its `PRD:` line (`references/layout.md` § blocks/<name>.md). Deferred items get no task; a task touching a surface a deferred item shapes must leave that item buildable without reworking the task's output.
+- Every decision has one home, so a task handles a fact by the first of these that fits:
+  1. **The PRD states it: cite it.** The `PRD:` line names the section and the identifiers the task builds, and the task never restates them. A copy drifts from its source, and the implementing agent reads the cited section anyway.
+  2. **The PRD should state it and does not: it is a PRD defect.** That covers behavior a user or outside consumer sees, a persisted or wire data shape, an external API and an invariant the design relies on. Until the PRD states it, the task that produces the fact pins an answer marked `(provisional)`, so the plan is never without one; then the citation replaces the pin.
+  3. **Anything else: pin it.** Exact file paths, private symbols and their signatures, where new code attaches to existing code, existing utilities to reuse with their paths, and where the tests go. The implementing agent cannot ask a follow-up question, so anything left unstated is guessed silently. Exception: a decision the existing code already settles unambiguously need not be pinned.
+- A task that uses another block's output names it as the producing block's task does (`references/blocks.md` § Interfaces).
 - Name the command or test that proves each task done. It must fail while the task is unimplemented, or it proves nothing.
 - Mark an ordering dependency only where one really exists.
 - Include steps for setting up infra shared by related tasks (e.g. test helpers for tasks that implement similar API methods).

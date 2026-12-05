@@ -6,7 +6,8 @@ What `PRD.md` holds and the design philosophy a plan is judged against. Read whe
 
 ## PRD.md
 
-- A PRD's normative units are signatures, behaviors, and invariants; budget rationale at one sentence per invariant.
+- The PRD is the only home of the plan's behaviors, data shapes, public signatures and invariants; budget rationale at one sentence per invariant. A signature is public when a consumer outside the plan's code sees it. Block files cite these and never restate them (`tasks.md` § Tasks).
+- Make every normative unit citable: it defines an identifier a task can name (a symbol, field, endpoint, status code, config key), or opens with a short bold label where it defines none.
 - Separate spec from implementation: the PRD is architecture and spec only. Implementation order and steps go in the block files.
 - State the current target only. The PRD holds no history: a changed decision replaces the text it supersedes.
 - Keep the PRD current for as long as the plan lives. A change made with no block (`layout.md` § blocks/<name>.md) edits the PRD in the same piece of work, so the PRD never lags the code.
@@ -15,6 +16,7 @@ What `PRD.md` holds and the design philosophy a plan is judged against. Read whe
 - Name every repository the plan changes, by path, where the PRD first mentions it. The block cut reads the repositories from there.
 - Upstream PRDs must not reference downstream/sibling packages whose tech choices are still open. The upstream describes its own public surface generically; the downstream PRD references the upstream.
 - Never cite a block name or a task id. Blocks cite PRD sections, never the reverse, so re-cutting or renumbering leaves the PRD untouched.
+- Block files cite the PRD by heading text and identifier (`layout.md` § blocks/<name>.md). An edit that renames or removes a cited heading or identifier repoints every citation in the unticked tasks and `Implements:` lines of unfinished blocks, in the same piece of work. `python3 ~/.claude/skills/ralph/scripts/plan.py citations <plan dir>` lists the citations an edit broke.
 - Plan directories are ephemeral — never cite one from durable artifacts (skills, package CLAUDE.md, code comments). Durable knowledge a plan produced belongs in those artifacts directly; point at reference implementations in code instead.
 
 ## Design philosophy
