@@ -11,10 +11,14 @@ You are one agent of `/ralph create progress` or `/ralph refine progress`. Toget
 - Read `implement.md` and `review-commit.md` in `~/.claude/skills/ralph/references/run/`: they are what a task's two agents run, so they are what a task must fit.
 - The plan is implemented in the repositories listed under `## Repos` in `progressPath`. Read code anywhere in them; never write to them. Delegate wide reading to one `Explore` agent rather than reading every file yourself: your context must last through your own edits.
 - Write only the plan files your own instructions give you. Other agents may be editing other block files at the same time.
+- Never commit, and never run a git command that changes the index or the work tree (`add`, `commit`, `stash`, `checkout`, `restore`, `reset`). The main session commits the plan once when the run ends, so until then uncommitted edits in the plan files are the earlier steps' work, and one such command would destroy it.
+- When the file you are to write already holds part of your own step's work, an earlier attempt at your step died: build on that work rather than rewriting it.
 - A block whose status is `running`, `done` or `merged` is frozen: never edit its file, move a task into or out of it, or change its rows or edges. A `done` or `merged` block is finished per `layout.md`: read what it covers from the code.
 - `python3 ~/.claude/skills/ralph/scripts/plan.py citations <plan dir>` prints one line per citation that the PRD no longer resolves. `… plan.py schedule <plan dir>` prints each block's task counts, its wait and the critical path.
 
 ## What you report
+
+If you conclude you must not do the work, report `blocked` true with the reason in `note` and stop. Never report work you did not do: filling the other fields with plausible values makes the loop record a step that never happened.
 
 Each list below exists in your report only when your instructions name it.
 
@@ -31,11 +35,3 @@ The review and structure steps report findings.
 - `ledger` lists every finding earlier passes returned on what you review. Mark a finding `fresh` false when the ledger already holds it, however reworded. The loop reviews your subject again only for a fresh Medium-or-higher finding you fixed. Lows are fixed but never extend the run: each review finds a different part of what is wrong, so a long checklist always has a Low tail.
 - An earlier fix is settled. Never revert or re-shape one because you would have written it differently: two passes disagreeing about a shape undo each other forever. Rewrite an earlier fix only when the code or the PRD proves it wrong, and name the line that does.
 - Fix every real finding, whatever its severity. A fix in an intent-question class gets outcome `question`.
-
-## Committing
-
-`versioned` says whether the plan directory is inside a git work tree.
-
-- When false, commit nothing and report `shaBefore` and `shaAfter` as empty strings.
-- When true, commit the plan files you changed, by path, from the plan directory: `git add -- <paths>` then `git commit -F - -- <paths>`. A commit of fixes takes its message per `~/.claude/skills/common/flow-step.md` § Commit message for fixes, with the prefix your instructions name. Never `git add -A` or `git commit -a`: the rest of that tree is not yours. Another agent may be committing in the same repository, so on an `index.lock` error wait a few seconds and retry.
-- `shaBefore` and `shaAfter` are `git log -1 --format=%h -- <the files you own>`, read before you change anything and after your last commit. `HEAD` itself moves under other agents' commits, so it proves nothing about yours. Both are empty for a file never committed.

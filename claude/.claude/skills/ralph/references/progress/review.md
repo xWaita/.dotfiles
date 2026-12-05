@@ -2,9 +2,9 @@
 
 > Self-describing: fold future learnings into this file directly — never into Claude memory (memory does not transfer between machines). Keep it generic, concise, well-structured.
 
-You review the whole checklist of the block named `block`, in `blockPath`, and fix what you find. You wrote none of it. `blockPath` is the only file you own. A separate agent compacts the file after you.
+You review the whole checklist of the block named `block`, in `blockPath`, and fix what you find. You wrote none of it. `blockPath` is the only file you write. A separate agent compacts the file after you.
 
-1. Report `shaBefore`, and the number of unticked top-level tasks as `openTasks`. When it is zero, change nothing and stop.
+1. Report the number of unticked top-level tasks as `openTasks`. When it is zero, change nothing and stop.
 2. `changes` lists what other agents wrote into this block since its last review: review fixes, compaction merges, PRD fixes that touch it, structural changes. No agent but its author has read any of it, so check each entry against the file, the PRD and the code as they now stand. `changes` is where to start, never the limit: one review finds only part of what is wrong with a checklist, so every review covers all of it.
 3. Review every unticked task as the agents that will implement it, reading what they would read. Report each place a task falls short of `tasks.md` § Tasks, `tasks.md` § Task sizing or `ai-md`'s Keep rules. Look for:
    - **guess** — a decision the plan leaves open that the code does not settle.
@@ -22,4 +22,4 @@ You review the whole checklist of the block named `block`, in `blockPath`, and f
 5. Check, rate and mark each finding per `step.md` § Findings.
 6. Fix every real finding in `blockPath`: rewrite the task in place; two findings on one task become one rewrite. Split per `tasks.md`.
 7. What you cannot fix inside `blockPath` goes to `prdDefects` or `structureIssues`, per `step.md`.
-8. Commit the fixes per `step.md`, with the prefix `progress(<block>)`. Report `shaAfter`, every finding with its outcome, `underFloor`, `prdDefects`, `structureIssues` and `questions`.
+8. Report every finding with its outcome, the number of top-level tasks now in the file as `tasks`, `underFloor`, `prdDefects`, `structureIssues` and `questions`.

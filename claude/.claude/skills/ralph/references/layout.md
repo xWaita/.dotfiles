@@ -31,8 +31,8 @@ The files of a ralph plan, their formats and who may write each. Read by every a
 
 A plan is **versioned** when `git -C <plan dir> rev-parse --is-inside-work-tree` succeeds.
 
-- **Unversioned**: `~/.claude/ralph/{plan}/`, the default, for smaller straightforward work. Nothing there is committed, and refinement keeps no checkpoints.
-- **Versioned**: any directory inside a git work tree, when the user names one, such as `<repo>/ralph/{plan}/`. Refinement commits its plan edits by path, and the main session commits plan files by path when a block finishes.
+- **Unversioned**: `~/.claude/ralph/{plan}/`, the default, for smaller straightforward work. Nothing there is committed, so `refine plan` keeps no checkpoints.
+- **Versioned**: any directory inside a git work tree, when the user names one, such as `<repo>/ralph/{plan}/`. `refine plan` commits its plan edits by path at each step. The main session commits the plan directory by path when `create progress` or `refine progress` ends, and when a block finishes.
 - A one-block, one-repo plan may sit inside that block's worktree; its plan files then ride each task's commit. Any other plan must sit outside every block worktree: another block's ticks would dirty that tree and read as an interrupted task.
 
 ## PROGRESS.md
@@ -177,6 +177,7 @@ Keep:
 - Library/API gotchas a future agent would re-derive the hard way (e.g. `model_validator(mode="before")` mutates the dict before `frozen=True` takes effect).
 - Cross-task constraints surfaced mid-implementation (e.g. "T7 must repoint the notebooks importing `stats.utils.plot` to `plotting.*`").
 - Decisions that diverge from the PRD or override its mapping table. State what was built instead, so the main session can fold it into the PRD.
+- A `(provisional)` pin that was built: the PRD does not state that fact yet, so the main session folds it in.
 
 ## Other shapes
 

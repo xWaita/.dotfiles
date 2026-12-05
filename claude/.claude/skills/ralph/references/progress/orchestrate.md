@@ -4,7 +4,7 @@
 
 The main session's instructions for `/ralph create progress` and `/ralph refine progress`: make a plan's `PROGRESS.md` and block files well-cut, well-specified and well-sized for implementing its `PRD.md`.
 
-On a versioned plan, either verb is the user's request to commit plan files, by path: the cut, each draft, each review's fixes, each compaction, and each pass's PRD fixes and structural fixes are separate commits. The agents write `PRD.md`, `PROGRESS.md` and the block files as `references/layout.md` § Write ownership allows, and never touch code.
+The agents write `PRD.md`, `PROGRESS.md` and the block files as `references/layout.md` § Write ownership allows, and never touch code.
 
 ## 1. Resolve
 
@@ -26,8 +26,7 @@ Stop and tell the user when any fails:
 
 - No block workflow of `/ralph run` is live on this plan. Blocks marked `running`, `done` or `merged` are left untouched; a named block must be none of these.
 - The plan directory is readable and writable from this session. Outside the working directory, add it with `/add-dir`.
-- Versioned: `git status --porcelain -- <plan dir>` is empty. Otherwise ask whether the edits are the user's (the first commit would absorb them) or an interrupted run of this loop — "interrupted" means proceed. The rest of that tree may be dirty: commits name the plan files by path.
-- Versioned: the session can commit without a prompt per tool call (auto or bypass mode, or allow rules); otherwise the run stalls on a permission prompt.
+- Versioned: `git status --porcelain -- <plan dir>` is empty. Otherwise ask whether the edits are the user's or an interrupted run of this loop, saying that this run's commit absorbs them either way. "Interrupted" means proceed. The rest of that tree may be dirty: commits name the plan directory by path.
 
 ## 3. Create
 
@@ -35,7 +34,6 @@ Start one agent with the Agent tool, outside any workflow, with this prompt and 
 
 ```
 Read these files in order and follow them together as your instructions:
-- ~/.claude/skills/common/flow-step.md
 - ~/.claude/skills/ralph/references/progress/step.md
 - ~/.claude/skills/ralph/references/progress/create.md
 
@@ -43,21 +41,30 @@ Parameters:
 - prdPath: <plan dir>/PRD.md
 - progressPath: <plan dir>/PROGRESS.md
 - blocksDir: <plan dir>/blocks
-- versioned: <true | false>
 - repoHint: <repoHint>
 - settings: <settings>
 ```
 
 Show the user its report: the blocks with their estimated tasks and summaries, the dependency diagram from `PROGRESS.md`, and the critical path. Under `create progress`, also relay its PRD defects and questions. Under `refine progress`, pass its PRD defects to § 4 as `prdDefects` and hold its questions for § 5.
 
+Commit the cut per § 6, filling this message from the report:
+
+```
+progress: cut cart-checkout into 3 blocks
+
+- Blocks: api (~14 tasks), web (~12 tasks), sync (~11 tasks)
+- Critical path: api → sync, ~25 tasks
+- PRD defects: 2; questions: 1
+```
+
 ## 4. Run the loop
 
-Run `python3 scripts/plan.py schedule <plan dir>` from this skill's directory. Each entry of its `blocks` gives the `name`, `status`, `tasks` and `open` that the loop takes.
+Run `python3 scripts/plan.py schedule <plan dir>` from this skill's directory. Each entry of its `blocks` gives the `name`, `status` and `tasks` that the loop takes.
 
 Workflow rejects a `scriptPath` outside the working directory, so read `scripts/progress.js` from this skill's directory and pass its text as `script`, with `args`:
 
 ```json
-{"prdPath": "<plan dir>/PRD.md", "progressPath": "<plan dir>/PROGRESS.md", "blocksDir": "<plan dir>/blocks", "versioned": false, "blocks": [{"name": "cart", "status": "todo", "tasks": 0, "open": 0}], "only": [], "maxPasses": 100, "prdDefects": []}
+{"prdPath": "<plan dir>/PRD.md", "progressPath": "<plan dir>/PROGRESS.md", "blocksDir": "<plan dir>/blocks", "blocks": [{"name": "cart", "status": "todo", "tasks": 0}], "only": [], "maxPasses": 100, "prdDefects": []}
 ```
 
 All paths absolute. The loop runs passes over the whole plan. Each pass has four steps:
@@ -69,13 +76,13 @@ All paths absolute. The loop runs passes over the whole plan. Each pass has four
 
 A block is reviewed again only when the last pass changed it at Medium or above: its own review's fresh fixes, a PRD fix that touches it, or a structural change. The loop ends when no block qualifies and no PRD defect is pending.
 
-Agent instructions are `references/progress/draft.md`, `review.md`, `compact.md`, `prd.md` and `structure.md`, each read after `~/.claude/skills/common/flow-step.md` and `references/progress/step.md`; edit those to change agent behavior. The standard they enforce is `ai-md`, `references/layout.md`, `references/prd.md`, `references/blocks.md` and `references/tasks.md`; edit those to change what "well-cut", "well-specified" and "well-sized" mean.
+Agent instructions are `references/progress/draft.md`, `review.md`, `compact.md`, `prd.md` and `structure.md`, each read after `references/progress/step.md`; edit those to change agent behavior. The standard they enforce is `ai-md`, `references/layout.md`, `references/prd.md`, `references/blocks.md` and `references/tasks.md`; edit those to change what "well-cut", "well-specified" and "well-sized" mean. After changing `scripts/progress.js`, run `node scripts/progress.test.mjs` from this skill's directory: it runs the loop against canned agent results.
 
 Each pass logs its questions, PRD fixes and structural changes when it ends. Relay a question to the user when they ask how the run is going; never stop the run for one.
 
 ## 5. On return
 
-The run returns `{stopReason, passes, blocks, questions, prdFixes, structural, flagged}`. `passes` and `blocks` hold counts only. Report:
+The run returns `{stopReason, commitMessage, passes, blocks, questions, prdFixes, structural, flagged}`. `passes` and `blocks` hold counts only. Report:
 
 1. The stop reason.
    - `converged` — the plan is ready for `/ralph run` once the questions below are settled; with none, it is ready now.
@@ -90,7 +97,19 @@ The run returns `{stopReason, passes, blocks, questions, prdFixes, structural, f
    - **Flagged** (`flagged`): passages compaction was unsure about and kept.
 5. The output of `python3 scripts/plan.py citations <plan dir>` when it prints anything, then the schedule from `python3 scripts/plan.py schedule <plan dir>`: blocks with their task counts, and the critical path.
 
-If the workflow errors instead, or its stop reason is `blocked` on a step that `failed`, an agent died. The usual cause is a usage limit that Claude Code did not wait out; it waits only in an interactive terminal session (Claude Code workflows doc, "When a run hits your usage limit").
+When the stop reason is `converged` or `cap`, commit per § 6 with `commitMessage` unchanged: the script builds it from its own counts, as a subject naming the stop reason and the passes, six lines of totals and one line per unfrozen block.
+
+When the workflow errors, or its stop reason is `blocked` on a step that `failed`, an agent died. The usual cause is a usage limit that Claude Code did not wait out; it waits only in an interactive terminal session (Claude Code workflows doc, "When a run hits your usage limit").
 
 - Leave the plan files alone and relaunch once. When the failure notice carries a `<recovery>` call (`scriptPath` plus `resumeFromRunId`), use it: it replays the finished steps and keeps the ledgers. Otherwise run the loop again from § 4. Either way the relaunched step carries the unfinished edits forward.
 - Report a second failure at the same step instead of relaunching again.
+
+A run that ends `blocked` or in an error commits nothing: say that the plan directory holds the run's uncommitted work, which the next run's commit takes.
+
+## 6. Commits
+
+On a versioned plan, either verb is the user's request to commit the plan directory, by path. This session makes one commit when the plan is cut (§ 3) and one when the loop returns (§ 5); no agent commits.
+
+- Commit only a versioned plan, and only when `git status --porcelain -- <plan dir>` prints something.
+- `git -C <plan dir> add -- <plan dir>`, then `git -C <plan dir> commit -F - -- <plan dir>` with the message on stdin, so the body keeps one line per entry.
+- The cut message (§ 3) and the refine message (§ 5) each have a fixed shape with every line present, zeros included, so the history can be grepped and compared across runs. They override any body-length budget in a `CLAUDE.md`, because the body is the run's only record in the history.

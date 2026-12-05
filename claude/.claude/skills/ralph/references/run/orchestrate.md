@@ -49,7 +49,7 @@ Stop and tell the user when any fails:
 - Each selected block's existing worktrees are clean, unless the block is `running`: that is an interrupted block, which its implement agent resumes. A dirty worktree of a `todo` block holds someone's edits: ask.
 - A `running` block that this session did not start may be live in another session, and a second workflow in the same worktrees corrupts both. Resume it only when `find <worktree> <block file> -mmin -15 -not -path '*/.git/*' -print -quit` prints nothing for each of its worktrees; otherwise ask whether another session is running it.
 - Under `land: combined`, each existing `{plan}` worktree is clean.
-- A versioned plan directory holds no uncommitted edits except `PROGRESS.md` and the files of `running` blocks. Otherwise ask whether they are the user's.
+- A versioned plan directory holds no uncommitted edits except `PROGRESS.md` and the files of `running` blocks. Otherwise ask whether they are the user's or left by a `refine progress` that did not finish, which is rerun before this run.
 - A plan that sits inside a block worktree has exactly one block and one repo (`layout.md`).
 
 ## 4. Schedule
@@ -98,7 +98,7 @@ The workflow returns `{stopReason, block, tasks}`; every task in `tasks` is comm
      - Send the output to a file and read only the tail of a failure. Run it in the background when it may outlast the Bash timeout, and merge nothing else into that worktree until it returns.
      - On a failure, never fix it in this session. Under `combined` with a block branch, bring the block's worktree up to the merged tip: `git -C <block worktree> merge --ff-only <plan>`. Append one unticked task to the block file: make `<check>` pass without weakening a test, with the failing tests and the tail of the output as its Spec and the `check` as its Proof. Start the block's workflow again; when it completes, land and check again.
      - When the check fails a second time, leave the block `running` and report it. Its dependents do not start.
-  3. **Fold the Log.** Read the block file's `## Log`. Where an entry records a divergence from the PRD, edit `PRD.md` to describe what was built, as current state, keeping citations valid per `references/prd.md`.
+  3. **Fold the Log.** Read the block file's `## Log`. Where an entry records a divergence from the PRD, or a `(provisional)` pin that was built, edit `PRD.md` to describe what was built, as current state, keeping citations valid per `references/prd.md`.
   4. Under `land: split`, do § 6 for the block's deliverables now, before its dependents fork from them.
   5. Set its status to `done` and its `finished` to today's date (`date +%F`). On a versioned plan, commit the plan files by path: `git -C <plan dir> add -- <plan dir>` then `git -C <plan dir> commit -m "plan: <block> done" -- <plan dir>`. A plan inside its own block worktree was already committed with each task; commit what remains the same way.
   6. Under `land: combined`, do § 6 for each repo whose deliverable is now complete.

@@ -9,12 +9,13 @@ export const meta = {
   ],
 }
 
-// args: {prdPath, progressPath, blocksDir: string (absolute), versioned: boolean,
-//        blocks: [{name, status, tasks, open}], only: string[], maxPasses: number, prdDefects: string[]}
+// args: {prdPath, progressPath, blocksDir: string (absolute),
+//        blocks: [{name, status, tasks}], only: string[], maxPasses: number, prdDefects: string[]}
 // The agents' instructions live in ../references/progress/; this script only sequences them and checks what they report.
-const { maxPasses = 100, versioned = false, blocks: initial, only = [], prdDefects: seeded = [], ...plan } = args
+// No agent commits: the main session commits the plan once, with the message this script returns.
+const { maxPasses = 100, blocks: initial, only = [], prdDefects: seeded = [], ...plan } = args
 const REFS = '~/.claude/skills/ralph/references/progress'
-const SHARED = ['~/.claude/skills/common/flow-step.md', `${REFS}/step.md`]
+const SHARED = [`${REFS}/step.md`]
 const FROZEN = ['running', 'done', 'merged']
 // The Workflow tool fails every agent() past 1000 in one run.
 const MAX_AGENTS = 950
@@ -39,8 +40,6 @@ const ISSUES = list(str('file:line — the defect'), 'defects in PROGRESS.md or 
 
 // Every field is required, so an agent that declines the work needs `blocked` to say so instead of inventing values.
 const COMMON = {
-  shaBefore: str('last commit touching the files you own, read before you changed anything; empty when unversioned'),
-  shaAfter: str('the same reading after your last commit; equal to shaBefore when you committed nothing'),
   blocked: bool('true when you did not do the work; the other fields are then empty'),
   note: str('why you stopped when blocked; otherwise empty'),
 }
@@ -56,6 +55,7 @@ const SCHEMAS = {
     openTasks: int('unticked top-level tasks when you started'),
     findings: list(finding('task id and title, or file:line'), 'every finding, each with its outcome'),
     underFloor: bool('true when an unticked task is under the floor of tasks.md § Task sizing'),
+    tasks: int('top-level tasks in the file when you finished, ticked or not'),
     prdDefects: DEFECTS,
     structureIssues: ISSUES,
     questions: QUESTIONS,
@@ -65,6 +65,7 @@ const SCHEMAS = {
     changes: list(str('what moved, merged, cut or was rewritten, and where'), 'every compaction edit'),
     merged: list(str('the merged checkbox and the tasks it now holds'), 'one entry per merge; empty when none'),
     flagged: list(str('file:line — a passage you were unsure about and kept'), 'passages left for the user'),
+    tasks: int('top-level tasks in the file when you finished, ticked or not'),
     ...COMMON,
   }),
   prd: obj({
@@ -83,7 +84,6 @@ const SCHEMAS = {
       name: str('the block name, as PROGRESS.md and its file name spell it'),
       status: str('its status in PROGRESS.md'),
       tasks: int('top-level tasks in its file, ticked or not'),
-      open: int('unticked top-level tasks in its file'),
     }), 'every block in PROGRESS.md after this pass'),
     findings: list(finding('block or PROGRESS.md:line', {
       blocks: list(str('a block name'), 'blocks whose files the fix edited or created; empty when it edited none'),
@@ -105,14 +105,10 @@ let spawned = 0
 async function run(step, subject, params) {
   spawned++
   const label = `${step}:${subject ? `${subject}:` : ''}p${pass}`
-  const result = await agent(instruct(step, { ...plan, versioned, ...params }), { label, phase: PHASE[step], schema: SCHEMAS[step] })
+  const result = await agent(instruct(step, { ...plan, ...params }), { label, phase: PHASE[step], schema: SCHEMAS[step] })
   if (!result) throw new Error(`${label} failed; the plan files may hold its unfinished work`)
   if (result.blocked) throw new Error(`${label}: ${result.note}`)
   return result
-}
-// A step that changed a versioned plan must have committed it, or the next step builds on work the loop never recorded.
-const committed = (label, r, changed) => {
-  if (versioned && changed && r.shaBefore === r.shaAfter) throw new Error(`${label} in pass ${pass} edited the plan but left it uncommitted`)
 }
 
 let blocks = initial
@@ -147,8 +143,27 @@ const touch = (name, change, requeue) => {
   at(name).changes.push(change)
   if (requeue) next.add(name)
 }
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+const sum = (items, pick) => items.reduce((n, i) => n + pick(i), 0)
+// Every line is always present, zeros included, so the history can be grepped and compared across runs.
+const commitMessage = stop => {
+  const mine = blocks.filter(live)
+  return [
+    `progress: refine ${plan.prdPath.split('/').slice(-2)[0]} (${stop}, ${plural(passes.length, 'pass', 'passes')})`,
+    '',
+    `- Blocks: ${mine.length}, ${plural(sum(mine, b => b.tasks), 'task')}; ${sum(passes, p => p.drafted)} drafted`,
+    `- Reviews: ${sum(passes, p => p.reviewed)}; ${plural(sum(Object.values(state), s => s.fixed), 'fix', 'fixes')}, ${sum(passes, p => p.significant)} fresh at Medium or above`,
+    `- Compactions: ${sum(passes, p => p.compacted)}`,
+    `- PRD fixes: ${prdFixes.length}`,
+    `- Structural changes: ${structural.length}`,
+    `- Questions: ${questions.length}; flagged passages: ${flagged.length}`,
+    '',
+    ...mine.map(b => `- ${b.name}: ${plural(b.tasks, 'task')}, ${plural(at(b.name).reviews, 'review')}, ${plural(at(b.name).fixed, 'fix', 'fixes')}`),
+  ].join('\n').trimEnd()
+}
 const result = stopReason => ({
   stopReason,
+  commitMessage: stopReason.startsWith('blocked') ? '' : commitMessage(stopReason),
   passes,
   blocks: Object.fromEntries(blocks.map(b => {
     const { ledger, changes, ...counts } = at(b.name)
@@ -169,7 +184,6 @@ async function turn(b, shared) {
     const s = at(b.name)
     const review = await run('review', b.name, { ...mine, ledger: JSON.stringify(s.ledger), changes: JSON.stringify(s.changes) })
     const edited = review.findings.some(f => f.outcome === 'fixed')
-    committed(`review:${b.name}`, review, edited)
     if (!review.openTasks || !(edited || review.underFloor)) return { review }
     return { review, compact: await run('compact', b.name, mine) }
   } catch (e) {
@@ -201,10 +215,9 @@ try {
       addNew(issues, report.structureIssues)
       raise(report.questions)
       if (draft) {
-        committed(`draft:${b.name}`, draft, draft.tasks)
         s.drafts++
         rec.drafted++
-        b.tasks = b.open = draft.tasks
+        b.tasks = draft.tasks
         // A draft is reviewed by another agent in the next pass, never in the pass that wrote it.
         if (draft.tasks) next.add(b.name)
         else {
@@ -224,8 +237,8 @@ try {
       rec.significant += fresh.length
       s.changes = fresh.map(f => `review fix: ${f.severity} ${f.key}`)
       if (fresh.length) next.add(b.name)
+      b.tasks = (compact || review).tasks
       if (!compact) return
-      committed(`compact:${b.name}`, compact, compact.changes.length)
       if (compact.changes.length) {
         s.compactions++
         rec.compacted++
@@ -237,7 +250,6 @@ try {
 
     if (defects.length) {
       const prd = await run('prd', '', { defects: JSON.stringify(defects), handledDefects: JSON.stringify(handled), openQuestions: JSON.stringify(questions) })
-      committed('prd', prd, prd.fixes.length)
       // Every defect handed over counts as handled, so one the agent leaves out cannot keep the loop alive.
       handled.push(...defects)
       defects = []
@@ -263,7 +275,6 @@ try {
         openQuestions: JSON.stringify(questions),
       })
       const fixes = structure.findings.filter(f => f.outcome === 'fixed')
-      committed('structure', structure, fixes.length)
       if (!countOpen && names(structure.blocks) !== names(blocks)) {
         return result(`blocked: structure in pass ${pass} changed the block list, which only the first pass of a whole-plan run may: ${names(blocks)} → ${names(structure.blocks)}`)
       }

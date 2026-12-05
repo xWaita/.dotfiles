@@ -10,7 +10,6 @@ You write the block structure of a plan that has none: `progressPath`, and one f
 4. Write `progressPath` in `layout.md`'s format, with every frontmatter key present. `settings` holds the values the user asked for; every other key takes its default. Set every block's status to `todo`.
 5. For each block, write `blocksDir/<block>.md` holding its title, its `Implements:` line and empty `## Tasks` and `## Log` sections. The agent that drafts the block works only from that line, so cite the PRD sections precisely; when two blocks share a section, list the identifiers each one takes.
 6. Run `plan.py citations` (`step.md`) and fix every line it prints.
-7. Commit per `step.md` with a message such as `progress: cut into blocks`.
 
 Your final message is the report the main session shows the user:
 
