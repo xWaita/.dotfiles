@@ -1,0 +1,6 @@
+{
+  "timezone": "Australia/Sydney",
+  "five_hour_schedule": ["06:50", "12:00", "17:10", "22:20"],
+  "schedule_tolerance_minutes": 10,
+  "min_extrapolation_pct": 20
+}

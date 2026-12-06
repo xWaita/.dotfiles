@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Claude Code status line: model, session cost, context usage, cwd + git branch.
+# Also logs rate-limit snapshots to ~/.claude/token-breakdown/ for the token-breakdown skill.
 # Reads the status-line JSON payload on stdin (see `statusLine` in ~/.claude/settings.json).
 # No `set -e`: any missing field or failing git call must drop its own segment, never
 # blank the whole line.
@@ -12,12 +13,33 @@ fields=$(jq -r '[
   (.effort.level // ""),
   (.cost.total_cost_usd // ""),
   (.context_window.used_percentage // ""),
-  (.workspace.current_dir // "")
+  (.workspace.current_dir // ""),
+  (.rate_limits.five_hour.used_percentage // ""),
+  (.rate_limits.five_hour.resets_at // ""),
+  (.rate_limits.seven_day.used_percentage // ""),
+  (.rate_limits.seven_day.resets_at // "")
 ] | map(tostring) | join("\u001f")' <<<"$payload" 2>/dev/null) || exit 0
 
 # Unit separator, not tab: bash collapses runs of IFS *whitespace*, which would shift
 # every field left whenever an optional one is absent.
-IFS=$'\037' read -r model effort cost ctx cwd <<<"$fields"
+IFS=$'\037' read -r model effort cost ctx cwd five_pct five_reset week_pct week_reset <<<"$fields"
+
+# Utilization history for the token-breakdown skill: one line per change of a window's % or reset.
+log_rate_limits() {
+    local dir=$HOME/.claude/token-breakdown
+    local state="$five_pct $five_reset $week_pct $week_reset"
+    [[ -z $five_pct$week_pct ]] && return
+    [[ $(cat "$dir/last-snapshot" 2>/dev/null) == "$state" ]] && return
+    mkdir -p "$dir" || return
+    printf '%s' "$state" >"$dir/last-snapshot"
+    jq -nc --arg host "$HOSTNAME" --arg fp "$five_pct" --arg fr "$five_reset" \
+        --arg wp "$week_pct" --arg wr "$week_reset" '
+        def lim($p; $r): if $p == "" or $r == "" then null
+                         else {pct: ($p | tonumber), resets_at: ($r | tonumber)} end;
+        {ts: now, host: $host, five_hour: lim($fp; $fr), seven_day: lim($wp; $wr)}' \
+        >>"$dir/snapshots.jsonl"
+}
+log_rate_limits 2>/dev/null
 
 segments=()
 
