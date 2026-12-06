@@ -13,6 +13,8 @@
       "Read(~/datasets/**)",
       "Read(~/.claude/ralph/**)",
       "Edit(~/.claude/ralph/**)",
+      "Read(~/.claude/skills/**)",
+      "Read(~/.dotfiles/claude/.claude/skills/**)",
       "Bash(ls:*)",
       "Bash(cat:*)",
       "Bash(uv:*)",
@@ -42,6 +44,9 @@
       "effortLevel": "high"
     },
     "claude-sonnet-5-5": {
+      "effortLevel": "high"
+    },
+    "claude-fable-5-2": {
       "effortLevel": "high"
     }
   },

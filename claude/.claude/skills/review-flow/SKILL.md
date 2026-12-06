@@ -44,7 +44,7 @@ Stop and tell the user when any fails:
 
 ## 3. Run the loop
 
-Read `scripts/review-flow.js` from this skill's directory and pass its text as `script`, because Workflow rejects a `scriptPath` outside the working directory. Pass these `args`:
+Start Workflow with `scriptPath` set to the absolute path of `scripts/review-flow.js` in this skill's directory, `~` resolved, and these `args`:
 
 ```json
 {"target": "<resolved target>", "repoDir": "<absolute repoDir>", "plan": false, "versioned": true, "languages": ["python"], "maxRounds": 100}
@@ -55,6 +55,7 @@ Read `scripts/review-flow.js` from this skill's directory and pass its text as `
 - `languages` lists the language skills whose files the target adds or changes: `python` for `.py` and `pyproject.toml`, `rust` for `.rs` and `Cargo.toml`. Read the files from `git -C <repoDir> diff --name-only` over the target, or from the paths. It is empty on a plan and when no file matches.
 - `maxRounds` is `--rounds N`, default 100.
 - `context` is a calling skill's note on where the target's design intent is recorded, such as `/ralph run`'s for a block. Every step receives it. Omit it when no caller supplies one.
+- `labelPrefix` is set only by a workflow that runs this script as a child, such as `/ralph run`'s block workflow. It prefixes every agent label and log line, so reviews running side by side are told apart in `/workflows`.
 
 ### Each round
 

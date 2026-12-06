@@ -31,7 +31,7 @@ Stop and tell the user when any fails:
 
 `blocks` is empty when `PROGRESS.md` does not exist. Otherwise run `python3 scripts/plan.py schedule <plan dir>` from this skill's directory: each entry of its `blocks` gives the `name`, `status` and `tasks` that the loop takes.
 
-Workflow rejects a `scriptPath` outside the working directory, so read `scripts/progress.js` from this skill's directory and pass its text as `script`, with `args`:
+Start Workflow with `scriptPath` set to the absolute path of `scripts/progress.js` in this skill's directory, `~` resolved, and these `args`:
 
 ```json
 {"specPath": "<plan dir>/SPEC.md", "progressPath": "<plan dir>/PROGRESS.md", "blocksDir": "<plan dir>/blocks", "blocks": [{"name": "cart", "status": "todo", "tasks": 0}], "only": [], "maxPasses": 100, "cutOnly": false, "versioned": true, "repoHint": "", "settings": ""}

@@ -10,9 +10,10 @@ export const meta = {
   ],
 }
 
-// args: {target: string, repoDir: string (absolute), plan: boolean, versioned: boolean, languages: string[], maxRounds: number, context?: string}
+// args: {target: string, repoDir: string (absolute), plan: boolean, versioned: boolean, languages: string[], maxRounds: number, context?: string, labelPrefix?: string}
+// ralph/scripts/run.js runs this script as a child workflow: these args and the returned shape are a contract with it.
 // The agents' instructions live in ../references/; this script only sequences them and checks what they report.
-const { maxRounds = 100, target, repoDir, plan = false, versioned = true, languages = [], context = '' } = args
+const { maxRounds = 100, target, repoDir, plan = false, versioned = true, languages = [], context = '', labelPrefix = '' } = args
 const REFS = '~/.claude/skills/review-flow/references'
 const SHARED = ['~/.claude/skills/common/flow-step.md', `${REFS}/round.md`]
 const KIND = plan ? 'plan' : 'code'
@@ -113,13 +114,13 @@ async function lensStep(step, n, params = {}) {
   const lens = LENSES[step]
   const r = await run(lensFiles(step),
     { ...common, ...params, applied: JSON.stringify(lens.applied), openQuestions: JSON.stringify(intentQuestions) },
-    { label: `${step}:r${n}`, phase: lens.phase, schema: lens.schema })
+    { label: `${labelPrefix}${step}:r${n}`, phase: lens.phase, schema: lens.schema })
   if (r.blocked) return block(`${step} in round ${n}: ${r.note}`)
   const applied = r.findings.filter(f => f.applied)
   if (uncommitted(r, applied.length)) return block(`${step} in round ${n} applied changes but left HEAD at ${r.headBefore}`)
   lens.applied.push(...applied.map(f => f.key))
   raise(r.intentQuestions)
-  log(`round ${n}: ${applied.length} ${lens.noun} applied${applied.length ? ` (${r.headAfter})` : ''}`)
+  log(`${labelPrefix}round ${n}: ${applied.length} ${lens.noun} applied${applied.length ? ` (${r.headAfter})` : ''}`)
   return { ...r, applied }
 }
 
@@ -139,7 +140,7 @@ for (let n = 1; n <= maxRounds; n++) {
 
   const rev = await run(kindFiles('review'),
     { ...common, ledger: JSON.stringify(ledger), openQuestions: JSON.stringify(intentQuestions) },
-    { label: `review:r${n}`, phase: 'Review', schema: REVIEW })
+    { label: `${labelPrefix}review:r${n}`, phase: 'Review', schema: REVIEW })
   if (rev.blocked) { block(`review in round ${n}: ${rev.note}`); break }
   const fixed = rev.findings.filter(f => f.outcome === 'fixed')
   if (uncommitted(rev, fixed.length)) { block(`review in round ${n} fixed findings but left HEAD at ${rev.headBefore}`); break }
@@ -154,20 +155,20 @@ for (let n = 1; n <= maxRounds; n++) {
     belowFloor: Object.entries(lensRuns).flatMap(([step, r]) => r.findings.filter(f => !f.applied).map(f => `${step} ${line(f)}`)),
   }
   rounds.push(round)
-  log(`round ${n}: review fixed ${fixed.length}/${rev.findings.length}, ${significant} fresh Medium+ (${rev.headAfter})`)
+  log(`${labelPrefix}round ${n}: review fixed ${fixed.length}/${rev.findings.length}, ${significant} fresh Medium+ (${rev.headAfter})`)
 
   // Tidy runs after the review, so the final round's tidy commit gets no review: it must change no behavior.
   // Round 1 tidies the whole target; a later round only what it changed, so a round that changed nothing skips it.
   if (n === 1 || fixed.length || Object.values(lensRuns).some(r => r.applied.length)) {
     const tidy = await run(kindFiles('tidy'),
       { ...common, ...(plan ? {} : { since: tidiedAt }) },
-      { label: `tidy:r${n}`, phase: 'Tidy', schema: TIDY })
+      { label: `${labelPrefix}tidy:r${n}`, phase: 'Tidy', schema: TIDY })
     if (tidy.blocked) { block(`tidy in round ${n}: ${tidy.note}`); break }
     if (uncommitted(tidy, tidy.changes.length)) { block(`tidy in round ${n} made changes but left HEAD at ${tidy.headBefore}`); break }
     tidiedAt = tidy.headAfter
     addNew(flagged, tidy.flagged)
     round.tidy = { changes: tidy.changes, sha: tidy.headAfter }
-    log(`round ${n}: ${tidy.changes.length} tidy edits${tidy.changes.length ? ` (${tidy.headAfter})` : ''}`)
+    log(`${labelPrefix}round ${n}: ${tidy.changes.length} tidy edits${tidy.changes.length ? ` (${tidy.headAfter})` : ''}`)
   }
 
   if (!rev.continue) { stopReason = 'converged'; break }
