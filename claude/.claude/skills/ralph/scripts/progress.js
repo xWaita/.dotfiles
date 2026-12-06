@@ -32,7 +32,10 @@ const list = (items, description) => ({ type: 'array', items, description })
 const SEVERITY = { type: 'string', enum: ['Critical', 'High', 'Medium', 'Low'] }
 const finding = (where, extra = {}) => obj({
   key: str(`${where} — the gap, in a few words`),
+  impact: { type: 'string', enum: ['unrecoverable', 'severe', 'moderate', 'minor'] },
+  exposure: { type: 'string', enum: ['high', 'medium', 'low'] },
   severity: SEVERITY,
+  consequence: str("what goes wrong if the finding stays: the wrong choice the implementing agent would make and whether the task's proof fails on it, or what is built wrong or late whatever that agent chooses"),
   fresh: bool('false when the ledger already holds this finding, however reworded'),
   outcome: { type: 'string', enum: ['fixed', 'declined', 'question'] },
   reason: str('why it was declined; empty otherwise'),

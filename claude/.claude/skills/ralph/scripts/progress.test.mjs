@@ -7,7 +7,7 @@ const src = fs.readFileSync(new URL('./progress.js', import.meta.url), 'utf8').r
 const AsyncFunction = (async () => {}).constructor
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 
-const F = (key, severity = 'Medium', fresh = true, outcome = 'fixed') => ({ key, severity, fresh, outcome, reason: '' })
+const F = (key, severity = 'Medium', fresh = true, outcome = 'fixed') => ({ key, impact: 'moderate', exposure: 'medium', severity, consequence: '', fresh, outcome, reason: '' })
 const OK = { blocked: false, note: '' }
 const count = (world, name) => world.find(b => b.name === name)?.tasks ?? 0
 const DEFAULTS = {
@@ -437,6 +437,10 @@ test('every agent gets the shared reading list, its own step file, and the plan 
   const keys = step => Object.keys(calls.find(c => c.step === step).schema.properties.blocks.items.properties)
   assert.deepEqual(keys('progress-cut'), ['name', 'status', 'tasks', 'estimate'])
   assert.deepEqual(keys('progress-review'), ['name', 'status', 'tasks'])
+  for (const step of ['progress-cut', 'progress-review', 'block-review']) {
+    const { required } = calls.find(c => c.step === step).schema.properties.findings.items
+    for (const field of ['impact', 'exposure', 'consequence']) assert.ok(required.includes(field), `${step}: findings must carry ${field}`)
+  }
 })
 
 let failures = 0

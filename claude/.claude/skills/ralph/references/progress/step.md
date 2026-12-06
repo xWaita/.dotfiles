@@ -37,8 +37,8 @@ Each list below exists in your report only when your instructions name it.
 
 `progress-cut`, `progress-review` and `block-review` report findings.
 
-- Check every finding against the plan and the code, and drop what you cannot point at.
-- Rate each per `~/.claude/skills/common/rating.md`, as plan mechanics.
+- Check every finding against the plan and the code, and drop what you cannot point at. For a finding about what the implementing agent would decide, what you point at is the wrong choice: name it, what in the task, the spec or the code leads to it, and whether the task's proof fails on it. Drop the finding when you cannot name one.
+- Rate each per `~/.claude/skills/common/rating.md`, as plan mechanics. Report `impact`, `exposure` and that `consequence` with the finding. `severity` is what the matrix gives for the two ratings, never a level chosen first.
 - `ledger` lists every finding earlier passes returned on what you review. Mark a finding `fresh` false when the ledger already holds it, however reworded. The loop reviews your subject again only for a fresh Medium-or-higher finding you fixed. A Low never extends the run: each review finds a different part of what is wrong, so a long checklist always has a Low tail.
 - An earlier fix is settled. Never revert or re-shape one because you would have written it differently: two passes disagreeing about a shape undo each other forever. Rewrite an earlier fix only when the code or the spec proves it wrong, and name the line that does. Deleting text that `tasks.md` § Tasks keeps out of a task is no such rewrite, whichever pass wrote it.
 - Fix every real finding, with one exception: a Low whose fix would add text to a task or to a `## Rules` section is no finding, so drop it unreported. By its own rating the implementing agent would likely decide it right, and `tasks.md` § Tasks leaves it to that agent. A Low that deletes text or corrects something false (a path, a symbol, a citation, a proof, an order) is fixed.
