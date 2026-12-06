@@ -16,7 +16,6 @@ import re
 import sys
 from pathlib import Path
 
-_FINISHED = frozenset({"done", "merged"})
 # A block's review, merge and check run, in tasks (references/blocks.md § Cutting).
 _BLOCK_OVERHEAD = 3
 # The word budget of one top-level task (references/tasks.md § Tasks).
@@ -42,7 +41,7 @@ class Block:
 
     @property
     def finished(self) -> bool:
-        return self.status in _FINISHED
+        return self.status == "done"
 
     @property
     def weight(self) -> int:

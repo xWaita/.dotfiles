@@ -20,7 +20,6 @@ Judge a cut as a schedule, never one block at a time. A block's weight is its un
 
   Such a block may hold one or two tasks: what counts is that it shortens the critical path by several.
 - A thin block is merged into a neighbour unless the merge lengthens the critical path or takes the neighbour past the cap: merging saves a block's overhead and the pins of an edge.
-- Under `parallel: 1` blocks run one at a time and no cut shortens the schedule.
 - Two blocks so coupled that one cannot be reviewed or proven without the other's unmerged code are one block. A repository boundary is a common cut, not a required one: a change so coupled across two repos is one block spanning both, with one worktree per repo.
 - A cut is re-judged whenever block weights move, not only when it is first made. A re-cut costs a full review of every block it touches, so its bar is higher:
   - a split must shorten the critical path by several tasks, never one or two, or bring a block under the cap;
@@ -40,11 +39,9 @@ Judge a cut as a schedule, never one block at a time. A block's weight is its un
 
 ## Interfaces
 
-A fact that one block's tasks state and another block's tasks must match (a unit, a status code, a field, a model shape, a path, a symbol) has one home, by `references/tasks.md` § Tasks:
+A fact that one block's tasks state and another block's tasks must match (a unit, a status code, a field, a model shape, a path, a symbol) has one home. `references/tasks.md` § Tasks says where a fact goes that the spec states or that every block needs. Any other fact belongs to the block that produces it:
 
-- A fact the spec states is cited by both blocks and stated by neither.
-- A fact that is not spec and that every block needs sits in `PROGRESS.md`'s `## Rules`.
-- Any other fact belongs to the block that produces it. The task that writes the file or symbol pins what crosses the edge: what a consumer relies on, never the rest of the file.
+- The task that writes the file or symbol pins what crosses the edge: what a consumer relies on, never the rest of the file.
 - A consuming task names the producing block and what it uses, in words, and never restates a signature. Its block forks from a tip that holds the producer's code (§ Landing), so its agent reads the names there. Where a consumer's wording and the producer's pin differ, the producer's stands.
 - Two blocks with no path between them have no producer for a fact they share. It belongs in the spec or in `## Rules`, or the blocks need an edge.
 

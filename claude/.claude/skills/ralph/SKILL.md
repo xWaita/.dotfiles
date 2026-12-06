@@ -22,7 +22,7 @@ A verb below acts only when the user typed `/ralph …` or asked for that verb i
 - **The plan must be self-sufficient, never exhaustive.** The implementing agent cannot ask a question, so the plan states what that agent cannot decide well alone: what to build, where it attaches, and what other tasks rely on. How to build it is that agent's decision, and a plan that makes it holds the code a second time, unverified.
 - **Spec and implementation are separate documents.** The spec states the target state and its invariants; block files state order and steps. The spec holds no history.
 - **One home per fact.** A task cites what the spec states and pins only what it does not. A fact two blocks share is stated by the block that produces it. A setting is a frontmatter key of `PROGRESS.md`; a request overrides it for one run and never writes it back. A copy is a second thing to keep right.
-- **The spec stays current; finished blocks are history.** A block is dated when it is done. From then on its file is never edited and may differ from the spec. A later change, made in a new block or inline, edits the spec with it.
+- **The spec stays current; finished blocks are history.** A block is dated when it is done. From then on its file is never edited and may differ from the spec. A later change goes into a new block and edits the spec with it.
 - **Plans are ephemeral.** Durable knowledge moves into code, CLAUDE.md and skills; nothing durable cites a plan directory.
 - **One task is one context and one commit.** Its size is bounded below by the cold start and by what its proof can judge, and above by fitting the work in one window.
 - **Proof before tick.** Each task names a command that fails before it and passes after. Each repo names a `check`, its whole test suite, which must pass on every tip that blocks fork from or that is published.
@@ -65,14 +65,14 @@ The request is free text. Its first words usually name the verb; otherwise route
 | `change <what>` | Edit the spec's design, or blocks and tasks, by hand |
 | `refine spec` | Review loop over `SPEC.md`: refactor → perf → correctness → tidy (compaction), until converged |
 | `create progress` | Cut the spec into blocks and show the structure: blocks, dependencies, critical path |
-| `refine progress` | Draft, review and fix the block split and every block's checklist, in passes until converged |
+| `refine progress` | Draft, review and fix the block split and every block's checklist, in passes until converged, one commit per pass |
 | `create prd` | Write `PRD.md`, the stakeholder summary of the plan, from the spec |
 | `update prd` | Bring `PRD.md` back in step with the spec |
 | `run` | Implement: one workflow per runnable block, reviewing and landing each as it finishes |
 | `status` | Show where the plan stands |
 | `review` / `compact` | One pass of the plan correctness review, or of plan compaction |
 
-The usual order is `create spec`, `refine spec`, `refine progress`, `run`. To extend a plan whose blocks are finished: `change` the spec, then `refine progress` and `run`; or, for small contained work, change the code inline and the spec with it.
+The usual order is `create spec`, `refine spec`, `refine progress`, `run`. A plan can be extended until its deliverables merge into `base`: `change` the spec, then `refine progress` and `run`. After that, later work is a new plan, which may start from the old spec.
 
 When a verb changed `SPEC.md` and the plan holds a `PRD.md`, end its report by saying that `/ralph update prd` brings the PRD back in step.
 

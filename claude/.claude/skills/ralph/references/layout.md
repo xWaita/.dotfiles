@@ -90,11 +90,10 @@ graph TD
   - `base`: the branch deliverables merge into. It differs per repo.
   - `branch`, `worktree`: the `{plan}` branch, which the repo's blocks merge into, and its worktree.
   - `check`: the command that runs the repo's whole test suite from a worktree's root. A run executes it on every tip that blocks fork from or that is published. An empty cell or absent column means the repo has no check.
-- **Blocks**: one row per block, in no required order. `finished` is the date the block became `done`, as `YYYY-MM-DD`: empty before then, and kept when the block becomes `merged`. `status` is one of:
+- **Blocks**: one row per block, in no required order. `finished` is the date the block became `done`, as `YYYY-MM-DD`, and empty before then. `status` is one of:
   - `todo`: not started.
   - `running`: a block workflow owns it. With no live workflow it is an interrupted block, and rerunning resumes it.
   - `done`: no unticked box remains and its work is committed.
-  - `merged`: every deliverable holding its work is merged into `base`.
 - **Worktrees**: one row per block per repo it changes, written before the run; the worktrees themselves are created on demand.
   - Branch is `{plan}-{block}`.
   - Worktree is `~/worktrees/<repo path below ~/code>/<branch>`, or `~/worktrees/<repo directory name>/<branch>` for a repo outside `~/code`.
@@ -115,8 +114,7 @@ Implements: §Cart API; §Cart page
 - [ ] **T1 — cart endpoints**
   - Spec: §Cart API: `POST /cart/items`, `CartItem`; §Errors: `CartFull`
   - Files: `api:src/cart/routes.py`, `api:tests/test_cart_routes.py`
-  - Pin: <what the spec does not state: private symbols, where the code attaches>
-  - Reuse: `api:src/db/session.py::get_session`
+  - Pin: <what the spec does not state: where the code attaches, what to reuse>
   - Proof: `api: uv run pytest tests/test_cart_routes.py`
 
 ## Log
@@ -136,11 +134,10 @@ Implements: §Cart API; §Cart page
 - A path or proof carries a `repo:` prefix when the block changes more than one repo, and none otherwise. A path is relative to the repo root, and a proof runs from the root of that repo's worktree.
 - A ticked task is done and committed: never edit, merge or split it. Later tasks build on its code.
 - A block is complete when no unticked box remains. The main session then marks it `done`, with its `finished` date, in `PROGRESS.md`.
-- A **finished** block is one whose status is `done` or `merged`.
+- A **finished** block is one whose status is `done`.
   - Its file records what was built as of its `finished` date: never edit it, and never bring it back in step with the spec, which keeps changing after that date.
   - What a finished block covers is read from the code, not from its checklist or its `Implements:` line.
   - Work that a later spec change needs goes into a new block or a `todo` block, never into a finished one.
-  - Once every block is finished, work that is well-scoped, contained and small (about what one or two tasks would hold) needs no block: make it inline, outside the loop.
 
 ## Write ownership
 
@@ -152,23 +149,15 @@ Each file has one writer at a time, so nothing in a plan directory is ever merge
 
 ## Log
 
-Append a Log entry only when the task surfaced something a future agent needs and can't recover from `git log --stat <commit>` or the code itself. Entries go in chronological order, newest at the bottom, under the block file's `## Log`:
+Append a Log entry only when the task surfaced something a future agent needs and can't recover from `git log --stat <commit>`, the code, the spec or the task. What was built, a file-by-file changelog and standard tooling behaviour are never entries. Entries go in chronological order, newest at the bottom, under the block file's `## Log`:
 
 ```
 ### YYYY-MM-DD — T<n>
 - One bullet per non-obvious carry-forward fact. No prose, no preamble.
 ```
 
-Skip:
-
-- "Implemented T3" or what was built: the checkbox and commit message cover it.
-- File-by-file changelogs: `git log -1 --stat` is authoritative.
-- Standard tooling behaviour (uv resolves workspaces, ruff reformats, pytest collects, etc.).
-- Restating the spec or the task description.
-
 Keep:
 
 - Library/API gotchas a future agent would re-derive the hard way (e.g. `model_validator(mode="before")` mutates the dict before `frozen=True` takes effect).
 - Cross-task constraints surfaced mid-implementation (e.g. "T7 must repoint the notebooks importing `stats.utils.plot` to `plotting.*`").
-- Decisions that diverge from the spec or override its mapping table. State what was built instead, so the main session can fold it into the spec.
-- A `(provisional)` pin that was built: the spec does not state that fact yet, so the main session folds it in.
+- Decisions that diverge from the spec. State what was built instead, so the main session can fold it into the spec.

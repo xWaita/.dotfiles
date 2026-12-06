@@ -31,9 +31,8 @@ Work toward the best split, every time you run:
    - **add** — work that an issue names and that fits no `todo` block.
 
    Where a block has no tasks yet, judge its edges from the spec items it takes. For each candidate, work out the critical path as it stands and as the re-cut would leave it, weighing each block as `blocks.md` § Cutting says. A finding's key states both.
-4. Check, rate and mark each finding per `step.md` § Findings. A re-cut is at least Medium: its tasks now sit under another block's rules and order, where no agent has reviewed them.
+4. Check, rate and mark each finding per `step.md` § Findings.
 5. Make every re-cut that `blocks.md` § Cutting and § Edges support, within these limits:
-   - A re-cut that lengthens the critical path trades schedule for overhead, which only the user can weigh: outcome `question`. The exception is a split that brings a block under the cap: make it.
    - When two splits are equally sound, keep the existing one.
    - An earlier re-cut is reversed only when block weights have moved since it was made; name the weights then and now. This replaces the settled-fix rule of `step.md` § Findings for re-cuts.
 6. Carry each re-cut through every file it touches:

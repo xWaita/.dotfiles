@@ -9,19 +9,18 @@ You are one agent of `/ralph create progress` or `/ralph refine progress`. Toget
 1. `progress-cut` — one agent alone creates the index when the plan has none, and otherwise works toward the best block split.
 2. `progress-review` — one agent alone checks the blocks against the index, the spec and each other.
 3. `block-review` — every block that needs it is drafted or reviewed, all blocks in parallel.
-4. `block-compact` — each block its review edited is compacted.
-5. `spec-apply` — one agent alone fixes the spec defects the other steps reported.
+4. `spec-apply` — one agent alone fixes the spec defects the other steps reported.
+5. `progress-compact` — one agent alone tightens what the pass changed and commits the pass.
 
-A block is reviewed again only when a step changed it at Medium or above or `progress-cut` re-cut it. The loop ends when no block is owed a review and no step has anything left to check. `create progress` runs the first two steps once.
+A block is reviewed again only when a step changed it at Medium or above or `progress-cut` re-cut it. The loop ends when no block is owed a review and no step has anything left to check. `create progress` runs the first two steps and the last, once.
 
 - `specPath` is the spec. `progressPath` is the index of the blocks that implement it, and `blocksDir` holds one checklist file per block. Read the spec and the index in full. The plan directory is the one holding `specPath`.
 - Invoke the `ai-md` skill, then read `layout.md`, `spec.md`, `tasks.md` and `blocks.md` in `~/.claude/skills/ralph/references/`. These are the only standard the plan is held to: judge against them, and never against a rule stated in these instructions instead.
-- Read `implement.md`, `finish.md` and `review-commit.md` in `~/.claude/skills/ralph/references/run/`: they are what a task's agents run, so they are what a task must fit.
 - The plan is implemented in the repositories listed under `## Repos` in `progressPath`. Read code anywhere in them; never write to them. Delegate wide reading to one `Explore` agent rather than reading every file yourself: your context must last through your own edits.
 - Write only the plan files your own instructions give you. Other agents may be editing other block files at the same time.
-- Never commit, and never run a git command that changes the index or the work tree (`add`, `commit`, `stash`, `checkout`, `restore`, `reset`). The main session commits the plan once when the run ends, so until then uncommitted edits in the plan files are the earlier steps' work, and one such command would destroy it.
+- Never run a git command that changes the index or the work tree (`add`, `commit`, `stash`, `checkout`, `restore`, `reset`). The one exception is `progress-compact`, which adds and commits the plan directory at the end of each pass. Until then the uncommitted edits in the plan files are the pass's work, and one such command would destroy it.
 - When the file you are to write already holds part of your own step's work, an earlier attempt at your step died: build on that work rather than rewriting it.
-- A block whose status is `running`, `done` or `merged` is frozen: never edit its file, move a task into or out of it, or change its rows or edges. A `done` or `merged` block is finished per `layout.md`: read what it covers from the code.
+- A block whose status is `running` or `done` is frozen: never edit its file, move a task into or out of it, or change its rows or edges. A `done` block is finished per `layout.md`: read what it covers from the code.
 - `python3 ~/.claude/skills/ralph/scripts/plan.py citations <plan dir>` prints one line per citation that the spec no longer resolves. `… plan.py size <plan dir>` prints one line per unticked task over the word budget of `tasks.md` § Tasks. `… plan.py schedule <plan dir>` prints each block's task counts, its wait and the critical path. Take every count of top-level tasks you report from the `tasks` that `schedule` prints: the loop compares the counts that different agents report.
 
 ## What you report
@@ -40,6 +39,7 @@ Each list below exists in your report only when your instructions name it.
 
 - Check every finding against the plan and the code, and drop what you cannot point at.
 - Rate each per `~/.claude/skills/common/rating.md`, as plan mechanics.
-- `ledger` lists every finding earlier passes returned on what you review. Mark a finding `fresh` false when the ledger already holds it, however reworded. The loop reviews your subject again only for a fresh Medium-or-higher finding you fixed. Lows are fixed but never extend the run: each review finds a different part of what is wrong, so a long checklist always has a Low tail.
+- `ledger` lists every finding earlier passes returned on what you review. Mark a finding `fresh` false when the ledger already holds it, however reworded. The loop reviews your subject again only for a fresh Medium-or-higher finding you fixed. A Low never extends the run: each review finds a different part of what is wrong, so a long checklist always has a Low tail.
 - An earlier fix is settled. Never revert or re-shape one because you would have written it differently: two passes disagreeing about a shape undo each other forever. Rewrite an earlier fix only when the code or the spec proves it wrong, and name the line that does. Deleting text that `tasks.md` § Tasks keeps out of a task is no such rewrite, whichever pass wrote it.
-- Fix every real finding, whatever its severity. A fix in an intent-question class gets outcome `question`.
+- Fix every real finding, with one exception: a Low whose fix would add text to a task or to a `## Rules` section is no finding, so drop it unreported. By its own rating the implementing agent would likely decide it right, and `tasks.md` § Tasks leaves it to that agent. A Low that deletes text or corrects something false (a path, a symbol, a citation, a proof, an order) is fixed.
+- A fix in an intent-question class gets outcome `question`.

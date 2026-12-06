@@ -24,6 +24,7 @@ The main session's instructions for `/ralph run`: start one block workflow per r
   - **Which blocks** to run. Default: every block.
   - **A one-off override** of a frontmatter key ("sequentially", "skip the MR this time", "review every task", "skip the block reviews"). It applies to this run only; never write it back.
   - **A limit** ("stop after two tasks"): `maxTasks` for each block workflow. Default 100, a backstop against a checklist that never empties, not a target.
+- In a repo with no remote, skip the fetch (§ 4), use the local `<base>` wherever a step names `origin/<base>`, skip the push and the MR (§ 6), and say so in the report.
 - State the resolved settings in one line before starting anything, so a misread request is visible: the blocks, the parallel cap, task review, block review, final review, MR, task limit.
 
 ## 2. Validate
@@ -37,8 +38,6 @@ Refuse the run, naming the row, when:
 - a block named in the request depends on a block that is neither done nor selected;
 - `python3 scripts/plan.py citations <plan dir>`, run from this skill's directory, prints a citation the spec no longer resolves: say that `/ralph refine progress` repairs them.
 
-On a rerun, first move blocks from `done` to `merged`: a block is merged when every deliverable holding its work is merged. Decide per deliverable by its MR's state (`gh pr view <branch> --json state`, `glab mr view <branch>`); with no MR, by `git -C <path> fetch origin <base>` and `git merge-base --is-ancestor <branch> origin/<base>`; failing both, ask the user.
-
 ## 3. Preconditions
 
 Stop and tell the user when any fails:
@@ -46,8 +45,8 @@ Stop and tell the user when any fails:
 - The session can commit without a prompt per tool call (auto or bypass mode, or allow rules); otherwise the run stalls on a permission prompt.
 - The plan directory, every repo path and `~/worktrees` are readable and writable from this session. Add what is outside the working directory with `/add-dir`, or the agents are permission-blocked.
 - Each selected block's existing worktrees are clean, unless the block is `running`: that is an interrupted block, which its implement agent or its block review resumes (§ 4). A dirty worktree of a `todo` block holds someone's edits: ask.
-- A `running` block that this session did not start may be live in another session, and a second workflow in the same worktrees corrupts both. Resume it only when `find <worktree> <block file> -mmin -15 -not -path '*/.git/*' -print -quit` prints nothing for each of its worktrees; otherwise ask whether another session is running it.
-- Each existing `{plan}` worktree is clean.
+- When a block is `running` and this session did not start it, ask once whether another session is running the plan, and resume such blocks only when none is: a second workflow in the same worktrees corrupts both.
+- Each existing `{plan}` worktree is clean, apart from the plan directory when the plan sits inside it.
 - A versioned plan directory holds no uncommitted edits except `PROGRESS.md` and the files of `running` blocks. Otherwise ask whether they are the user's or left by a `refine progress` that did not finish, which is rerun before this run.
 - A plan that sits inside a block worktree has exactly one block and one repo (`layout.md`).
 
@@ -55,19 +54,18 @@ Stop and tell the user when any fails:
 
 Repeat until nothing is runnable and no block workflow or block review is live.
 
-1. A block is **runnable** when it is selected, its status is `todo` or it is `running` with neither its workflow nor its block review live in this session, and every block it depends on is satisfied. A dependency is satisfied when it is `done` or `merged`.
+1. A block is **runnable** when it is selected, its status is `todo` or it is `running` with neither its workflow nor its block review live in this session, and every block it depends on is `done`.
 2. Start runnable blocks until `parallel` are live (0 means no cap). For each:
    - Create its missing branches and worktrees per `blocks.md` § Landing. Resolve `~` to absolute paths.
      ```
-     git -C <repo path> fetch origin <base>                    # only when the repo has a remote
+     git -C <repo path> fetch origin <base>
      # once per repo — the {plan} branch:
      git -C <repo path> worktree add --no-track -b <plan> <plan worktree> origin/<base>
      # a block, forked from the {plan} tip:
      git -C <repo path> worktree add -b <plan>-<block> <block worktree> <plan>
      ```
-     - `--no-track` keeps a later push from targeting `base`. With no remote, fork from the local `<base>`.
+     - `--no-track` keeps a later push from targeting `base`.
      - A branch that already exists is a rerun: `git worktree add <worktree> <branch>` when only the worktree is missing, and nothing when both exist.
-     - A `{plan}` branch whose previous round has landed in `base` restarts from there before the block forks: `git -C <plan worktree> reset --hard origin/<base>`, or the local `<base>` with no remote. That is the case only when at least one block with a worktree in the repo is `merged` and every other one is `todo`; a `done` or `running` block means the branch holds unmerged work, so leave it.
      - A one-block plan has no block branch: its worktree is the `{plan}` worktree.
    - A block that was already `running` and has no unticked task was interrupted after its checklist completed: `python3 scripts/plan.py schedule <plan dir>`, run from this skill's directory, reports it with `open` 0. Start no workflow for it: do § 5 for it as `complete`. A dirty worktree there is an interrupted block review, which the review carries forward.
    - Otherwise set its status to `running` in `PROGRESS.md` and start its workflow. Workflow rejects a `scriptPath` outside the working directory, so read `scripts/run.js` from this skill's directory once and pass its text as `script`, with `args`:
@@ -105,7 +103,7 @@ The workflow returns `{stopReason, block, tasks}`; every task in `tasks` is comm
      - Send the output to a file and read only the tail of a failure. Run it in the background when it may outlast the Bash timeout, and merge nothing else into that worktree until it returns.
      - On a failure, never fix it in this session. With a block branch, bring the block's worktree up to the merged tip: `git -C <block worktree> merge --ff-only <plan>`. Append one unticked task to the block file: make `<check>` pass without weakening a test, with the failing tests and the tail of the output as its Pin and the `check` as its Proof. Start the block's workflow again; when it completes, land and check again.
      - When the check fails a second time, leave the block `running` and report it. Its dependents do not start.
-  4. **Fold the Log.** Read the block file's `## Log`. Where an entry records a divergence from the spec, or a `(provisional)` pin that was built, edit `SPEC.md` to describe what was built, as current state, keeping citations valid per `references/spec.md`.
+  4. **Fold the Log.** Read the block file's `## Log`. Where an entry records a divergence from the spec, edit `SPEC.md` to describe what was built, as current state, keeping citations valid per `references/spec.md`.
   5. Set its status to `done` and its `finished` to today's date (`date +%F`). On a versioned plan, commit the plan files by path: `git -C <plan dir> add -- <plan dir>` then `git -C <plan dir> commit -m "plan: <block> done" -- <plan dir>`. A plan inside its own block worktree was already committed with each task; commit what remains the same way.
   6. Do § 6 for each repo whose deliverable is now complete.
 - `cap` — boxes remain. The block stays `running`; rerunning `/ralph run` resumes it.
@@ -120,10 +118,10 @@ A block that did not complete starts none of its dependents. Blocks that do not 
 
 For each repo whose deliverable is complete (`blocks.md` § Landing), in its `{plan}` worktree:
 
-1. **Final review**, when `final-review` is true and the deliverable has commits. It is the only review of the whole change, so it runs whatever reviews the blocks had. Its range starts at the fork point: `git -C <plan worktree> merge-base origin/<base> HEAD`, or the local `<base>` with no remote, pinned to a full sha. Read `~/.claude/skills/review-flow/SKILL.md` and follow it with the target `<sha>..HEAD`, `repoDir` set to the `{plan}` worktree, and no `context`. Different repos' deliverables may be reviewed at the same time.
+1. **Final review**, when `final-review` is true and the deliverable has commits. It is the only review of the whole change, so it runs whatever reviews the blocks had. Its range starts at the fork point: `git -C <plan worktree> merge-base origin/<base> HEAD`, pinned to a full sha. Read `~/.claude/skills/review-flow/SKILL.md` and follow it with the target `<sha>..HEAD`, `repoDir` set to the `{plan}` worktree, and no `context`. Different repos' deliverables may be reviewed at the same time.
 2. **Check again**, when the final review committed anything: run the repo's `check` in the `{plan}` worktree. On a failure, do not publish; report it with the tail of the output.
-3. **Publish**, when `mr` is true and the repo has a remote; with no remote, skip it and say so.
-   - `git -C <plan worktree> push -u origin <plan>`. When the push is rejected because the remote branch still holds a round already merged into `base`, push with `--force-with-lease`.
+3. **Publish**, when `mr` is true.
+   - `git -C <plan worktree> push -u origin <plan>`.
    - Open a draft MR/PR with the tool matching the remote's host: `gh pr create --draft --base <base> --head <plan>`, or `glab mr create --draft --target-branch <base> --source-branch <plan>`. When one is already open for the branch, the push updated it.
    - Title and body follow the `git` skill and the repo's conventions: what the deliverable changes, from the plan title and the summaries of the blocks it holds. Never cite the plan directory.
 
@@ -137,4 +135,4 @@ When the § 4 loop ends, report:
 - what waits: each block behind an incomplete dependency, and that dependency;
 - the landed blocks' worktrees and branches, which are left in place. Removing them is the user's call.
 
-When every block is `done` or `merged`, check whether the plan's or the repos' docs (a `CLAUDE.md` beside the plan or at a repo root) call for archiving a finished plan. If they do, name that step in the report: it falls to this session, not to the loop.
+When every block is `done`, check whether the plan's or the repos' docs (a `CLAUDE.md` beside the plan or at a repo root) call for archiving a finished plan. If they do, name that step in the report: it falls to this session, not to the loop.

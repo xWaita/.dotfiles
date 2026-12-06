@@ -1,23 +1,24 @@
 export const meta = {
   name: 'ralph-progress',
-  description: 'Cut a ralph plan into blocks and refine it in passes: re-judge the block split, check the blocks against each other, draft or review each checklist and compact it, then fix the mechanical spec defects, until a pass leaves nothing to check',
+  description: 'Cut a ralph plan into blocks and refine it in passes: re-judge the block split, check the blocks against each other, draft or review each checklist, fix the mechanical spec defects, then compact and commit what the pass changed, until a pass leaves nothing to check',
   phases: [
     { title: 'progress-cut', detail: 'one agent alone: create PROGRESS.md when absent, otherwise work toward the optimal block split' },
     { title: 'progress-review', detail: 'one agent alone: check edges, shared files, interfaces, coverage and worktree rows' },
     { title: 'block-review', detail: 'per block, in parallel: draft an empty checklist, otherwise review all of it and fix' },
-    { title: 'block-compact', detail: 'per block the review changed: tighten the wording, merge under-floor tasks' },
     { title: 'spec-apply', detail: 'one agent alone: fix the mechanical spec defects the other steps reported' },
+    { title: 'progress-compact', detail: 'one agent alone: tighten what the pass changed, then commit the pass' },
   ],
 }
 
 // args: {specPath, progressPath, blocksDir: string (absolute), blocks: [{name, status, tasks}] (empty when PROGRESS.md
-//        does not exist), only: string[], maxPasses: number, cutOnly: boolean, repoHint: string, settings: string}
+//        does not exist), only: string[], maxPasses: number, cutOnly: boolean, versioned: boolean, repoHint: string,
+//        settings: string}
 // The agents' instructions live in ../references/progress/; this script only sequences them and checks what they report.
-// No agent commits: the main session commits the plan once, with the message this script returns.
-const { maxPasses = 100, blocks: initial = [], only = [], cutOnly = false, repoHint = '', settings = '', ...plan } = args
+// Only progress-compact commits: once per pass, with the message this script builds.
+const { maxPasses = 100, blocks: initial = [], only = [], cutOnly = false, versioned = false, repoHint = '', settings = '', ...plan } = args
 const REFS = '~/.claude/skills/ralph/references/progress'
 const SHARED = [`${REFS}/step.md`]
-const FROZEN = ['running', 'done', 'merged']
+const FROZEN = ['running', 'done']
 // The Workflow tool fails every agent() past 1000 in one run.
 const MAX_AGENTS = 950
 // Naming blocks scopes the run to them, so the set of blocks is then fixed.
@@ -82,18 +83,10 @@ const SCHEMAS = {
   'block-review': obj({
     openTasks: int('unticked top-level tasks when you started'),
     findings: list(finding('task id and title, or file:line'), 'every finding, each with its outcome'),
-    underFloor: bool('true when an unticked task is under the floor of tasks.md § Task sizing'),
     tasks: int('top-level tasks in the file when you finished, ticked or not'),
     specDefects: DEFECTS,
     progressIssues: PROGRESS_ISSUES,
     questions: QUESTIONS,
-    ...COMMON,
-  }),
-  'block-compact': obj({
-    changes: list(str('what moved, merged, cut or was rewritten, and where'), 'every compaction edit'),
-    merged: list(str('the merged checkbox and the tasks it now holds'), 'one entry per merge; empty when none'),
-    flagged: list(str('file:line — a passage you were unsure about and kept'), 'passages left for the user'),
-    tasks: int('top-level tasks in the file when you finished, ticked or not'),
     ...COMMON,
   }),
   'spec-apply': obj({
@@ -105,6 +98,12 @@ const SCHEMAS = {
     }), 'every edit to SPEC.md'),
     declined: list(str('the defect — why it is not one'), 'reports that were not defects'),
     questions: QUESTIONS,
+    ...COMMON,
+  }),
+  'progress-compact': obj({
+    changes: list(str('what moved, was cut or was rewritten, and where'), 'every compaction edit'),
+    flagged: list(str('file:line — a passage you were unsure about and kept'), 'passages left for the user'),
+    commit: str('the short sha of the commit you made; empty when you committed nothing'),
     ...COMMON,
   }),
 }
@@ -136,7 +135,7 @@ let weighed = {}            // each block's task count when progress-cut last ra
 let estimates = {}
 let criticalPath = ''
 const state = {}            // per block: {ledger, changes, ...counts}
-const at = name => (state[name] ??= { ledger: [], changes: [], drafts: 0, reviews: 0, fixed: 0, significant: 0, compactions: 0 })
+const at = name => (state[name] ??= { ledger: [], changes: [], drafts: 0, reviews: 0, fixed: 0, significant: 0 })
 const handled = []          // spec defects a spec-apply fixed, declined or turned into a question
 const cutLedger = []
 const progressLedger = []
@@ -171,36 +170,48 @@ const touch = (into, name, change, requeue) => {
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 const sum = (items, pick) => items.reduce((n, i) => n + pick(i), 0)
 const planName = plan.specPath.split('/').slice(-2)[0]
-// Every line is always present, zeros included, so the history can be grepped and compared across runs.
-const refineMessage = stop => {
-  const mine = blocks.filter(live)
+const RANK = ['Critical', 'High', 'Medium', 'Low']
+const ranked = items => [...items].sort((a, b) => RANK.indexOf(a.severity) - RANK.indexOf(b.severity))
+const fixLines = fixes => ranked(fixes).map(f => `- [${f.severity}] ${f.key}`)
+const section = (title, lines = []) => ['', title, ...lines]
+const cutLines = () => [
+  `- Blocks: ${blocks.filter(live).map(b => `${b.name} (~${plural(estimates[b.name] ?? b.tasks, 'task')})`).join(', ')}`,
+  `- Critical path: ${criticalPath}`,
+]
+const cutMessage = () => [
+  `progress: cut ${planName} into ${plural(blocks.filter(live).length, 'block')}`,
+  '',
+  ...cutLines(),
+  `- Spec defects: ${defects.length}; questions: ${questions.length}`,
+].join('\n')
+// One section per step that wrote something and one line per fix: the commit is the only record of what a pass did.
+const passMessage = (work, raised, again) => {
+  const drafted = work.blocks.filter(b => b.drafted).length
+  const fixes = work.cut.length + work.review.length + work.spec.length + sum(work.blocks, b => b.fixes.length)
+  const cutInto = plural(blocks.filter(live).length, 'block')
+  const parts = [
+    ...(work.created ? [`cut into ${cutInto}`] : []),
+    ...(drafted ? [`${plural(drafted, 'block')} drafted`] : []),
+    ...(fixes ? [plural(fixes, 'fix', 'fixes')] : []),
+  ]
   return [
-    `progress: refine ${planName} (${stop}, ${plural(passes.length, 'pass', 'passes')})`,
+    `progress: refine ${planName}, pass ${pass}${parts.length ? ` (${parts.join(', ')})` : ''}`,
+    ...(work.created ? section(`Cut: ${cutInto}`, cutLines()) : []),
+    ...(work.cut.length ? section(`Cut: ${plural(work.cut.length, 'change')}`, fixLines(work.cut)) : []),
+    ...(work.review.length ? section(`Progress review: ${plural(work.review.length, 'fix', 'fixes')}`, fixLines(work.review)) : []),
+    ...work.blocks.flatMap(b => section(
+      b.drafted ? `${b.name}: drafted, ${plural(b.tasks, 'task')}` : `${b.name}: ${plural(b.tasks, 'task')}, ${plural(b.fixes.length, 'fix', 'fixes')}`,
+      fixLines(b.fixes),
+    )),
+    ...(work.spec.length ? section(`Spec: ${plural(work.spec.length, 'fix', 'fixes')}`, ranked(work.spec).map(f => `- [${f.severity}] ${f.change} (${f.evidence})`)) : []),
+    ...(raised.length ? section(`Questions: ${raised.length}`, raised.map(q => `- ${q}`)) : []),
     '',
-    `- Blocks: ${mine.length} (${initial.filter(live).length} at the start), ${plural(sum(mine, b => b.tasks), 'task')}; ${sum(passes, p => p.drafted)} drafted`,
-    `- Cut changes: ${cuts.length}`,
-    `- Progress-review fixes: ${progressFixes.length}`,
-    `- Block reviews: ${sum(passes, p => p.reviewed)}; ${plural(sum(Object.values(state), s => s.fixed), 'fix', 'fixes')}, ${sum(passes, p => p.significant)} fresh at Medium or above`,
-    `- Block compactions: ${sum(passes, p => p.compacted)}`,
-    `- Spec fixes: ${specFixes.length}`,
-    `- Questions: ${questions.length}; flagged passages: ${flagged.length}`,
-    '',
-    ...mine.map(b => `- ${b.name}: ${plural(b.tasks, 'task')}, ${plural(at(b.name).reviews, 'review')}, ${plural(at(b.name).fixed, 'fix', 'fixes')}`),
-  ].join('\n').trimEnd()
-}
-const cutMessage = () => {
-  const mine = blocks.filter(live)
-  return [
-    `progress: cut ${planName} into ${plural(mine.length, 'block')}`,
-    '',
-    `- Blocks: ${mine.map(b => `${b.name} (~${plural(estimates[b.name] ?? b.tasks, 'task')})`).join(', ')}`,
-    `- Critical path: ${criticalPath}`,
-    `- Spec defects: ${defects.length}; questions: ${questions.length}`,
+    again.length ? `Next pass: ${again.join(', ')}` : 'Converged',
   ].join('\n')
 }
 const result = stopReason => ({
   stopReason,
-  commitMessage: stopReason.startsWith('blocked') ? '' : stopReason === 'cut' ? cutMessage() : refineMessage(stopReason),
+  cutSummary: stopReason === 'cut' ? cutLines().join('\n') : '',
   passes,
   blocks: Object.fromEntries(blocks.map(b => {
     const { ledger, changes, ...counts } = at(b.name)
@@ -221,9 +232,7 @@ async function turn(b, shared) {
   try {
     if (!b.tasks) return { draft: await run('block-draft', b.name, mine) }
     const s = at(b.name)
-    const review = await run('block-review', b.name, { ...mine, ledger: JSON.stringify(s.ledger), changes: JSON.stringify(s.changes) })
-    if (!review.openTasks || !(review.findings.some(fixed) || review.underFloor)) return { review }
-    return { review, compact: await run('block-compact', b.name, mine) }
+    return { review: await run('block-review', b.name, { ...mine, ledger: JSON.stringify(s.ledger), changes: JSON.stringify(s.changes) }) }
   } catch (e) {
     return { failed: e.message }
   }
@@ -233,14 +242,27 @@ let stopReason = 'cap'
 try {
   for (pass = 1; pass <= maxPasses; pass++) {
     // The cut may add blocks to a pass; the 50 agents between MAX_AGENTS and the tool's limit cover them.
-    if (spawned + 2 * blocks.filter(live).length + 3 > MAX_AGENTS) {
+    if (spawned + blocks.filter(live).length + 4 > MAX_AGENTS) {
       log(`stopping before pass ${pass}: ${spawned} agents started, and the Workflow tool allows 1000 in one run`)
       break
     }
     next = new Set()
     const asked = questions.length
-    const rec = { n: pass, blocks: 0, cuts: 0, progressFixes: 0, drafted: 0, reviewed: 0, significant: 0, compacted: 0, specFixes: 0, questions: 0 }
+    const rec = { n: pass, blocks: 0, cuts: 0, progressFixes: 0, drafted: 0, reviewed: 0, significant: 0, specFixes: 0, questions: 0, commit: '' }
     const known = () => ({ handledDefects: JSON.stringify(handled), openQuestions: JSON.stringify(questions) })
+    // What the pass wrote: `files` goes to progress-compact, the rest into the commit message.
+    const work = { created: false, cut: [], review: [], blocks: [], spec: [], files: {} }
+    const wrote = (file, change) => (work.files[file] ??= []).push(change)
+    const wroteBlock = (name, change) => {
+      if (blocks.some(b => b.name === name && live(b))) wrote(`blocks/${name}.md`, change)
+    }
+    const close = async message => {
+      if (!Object.keys(work.files).length && !work.spec.length) return
+      const done = await run('progress-compact', '', { versioned, changes: JSON.stringify(work.files), message: JSON.stringify(message) })
+      rec.commit = done.commit
+      addNew(flagged, done.flagged)
+      log(`pass ${pass}: ${plural(done.changes.length, 'compaction edit')}${done.commit ? `, committed ${done.commit}` : ''}`)
+    }
 
     if (cutOpen && (pass === 1 || cutIssues.length || moved())) {
       const before = blocks
@@ -268,11 +290,20 @@ try {
       })
       const fixes = cut.findings.filter(fixed)
       rec.cuts = fixes.length
+      work.cut = fixes
+      if (!before.length && blocks.length) {
+        work.created = true
+        wrote('PROGRESS.md', 'progress-cut: created the index')
+      }
       fixes.forEach(f => {
         const text = `${f.severity} ${f.key}`
         cuts.push(text)
         log(`pass ${pass} cut change: ${text}`)
-        f.blocks.forEach(name => touch(queue, name, `cut change: ${f.key}`, f.fresh))
+        wrote('PROGRESS.md', `cut change: ${f.key}`)
+        f.blocks.forEach(name => {
+          touch(queue, name, `cut change: ${f.key}`, f.fresh)
+          wroteBlock(name, `cut change: ${f.key}`)
+        })
       })
       addNew(defects, cut.specDefects)
       raise(cut.questions)
@@ -293,11 +324,16 @@ try {
       progressLedger.push(...review.findings.map(ledgerEntry))
       const fixes = review.findings.filter(fixed)
       rec.progressFixes = fixes.length
+      work.review = fixes
       fixes.forEach(f => {
         const text = `${f.severity} ${f.key}`
         progressFixes.push(text)
         log(`pass ${pass} progress-review fix: ${text}`)
-        f.blocks.forEach(name => touch(queue, name, `progress-review fix: ${f.key}`, significant(f)))
+        wrote('PROGRESS.md', `progress-review fix: ${f.key}`)
+        f.blocks.forEach(name => {
+          touch(queue, name, `progress-review fix: ${f.key}`, significant(f))
+          wroteBlock(name, `progress-review fix: ${f.key}`)
+        })
       })
       addNew(defects, review.specDefects)
       forCut(review.cutIssues)
@@ -307,6 +343,7 @@ try {
     if (cutOnly) {
       rec.questions = questions.length - asked
       passes.push(rec)
+      await close(cutMessage())
       return result('cut')
     }
 
@@ -315,7 +352,7 @@ try {
     const turns = await pipeline(targets, b => turn(b, shared))
     const failed = turns.map((t, i) => (t ? t.failed : `${targets[i].name}: its agents returned nothing`)).filter(Boolean)
     if (failed.length) return result(`blocked: ${failed.join('; ')}`)
-    turns.forEach(({ draft, review, compact }, i) => {
+    turns.forEach(({ draft, review }, i) => {
       const b = targets[i]
       const s = at(b.name)
       const report = draft || review
@@ -327,8 +364,11 @@ try {
         rec.drafted++
         b.tasks = draft.tasks
         // A draft is reviewed by another agent in the next pass, never in the pass that wrote it.
-        if (draft.tasks) next.add(b.name)
-        else {
+        if (draft.tasks) {
+          next.add(b.name)
+          work.blocks.push({ name: b.name, tasks: draft.tasks, drafted: true, fixes: [] })
+          wroteBlock(b.name, `drafted ${plural(draft.tasks, 'task')}`)
+        } else {
           barren.add(b.name)
           forCut([`blocks/${b.name}.md — its draft found nothing to build`])
         }
@@ -345,15 +385,10 @@ try {
       rec.significant += fresh.length
       s.changes = fresh.map(f => `review fix: ${f.severity} ${f.key}`)
       if (fresh.length) next.add(b.name)
-      b.tasks = (compact || review).tasks
-      if (!compact) return
-      if (compact.changes.length) {
-        s.compactions++
-        rec.compacted++
-      }
-      // A merge never queues its block; it is listed for whichever review the block gets next.
-      s.changes.push(...compact.merged.map(m => `compaction merge: ${m}`))
-      addNew(flagged, compact.flagged)
+      b.tasks = review.tasks
+      if (!fixes.length) return
+      work.blocks.push({ name: b.name, tasks: review.tasks, drafted: false, fixes })
+      fixes.forEach(f => wroteBlock(b.name, `review fix: ${f.severity} ${f.key}`))
     })
 
     if (defects.length) {
@@ -362,6 +397,7 @@ try {
       handled.push(...defects)
       defects = []
       rec.specFixes = applied.fixes.length
+      work.spec = applied.fixes
       applied.fixes.forEach(f => {
         const text = `${f.severity} ${f.change} (${f.evidence})`
         specFixes.push(text)
@@ -379,7 +415,8 @@ try {
       ...(cutIssues.length || moved() ? ['progress-cut'] : []),
       ...(progressIssues.length ? ['progress-review'] : []),
     ]
-    log(`pass ${pass}: ${rec.blocks} blocks, ${rec.cuts} cut changes, ${rec.progressFixes} progress-review fixes, drafted ${rec.drafted}, reviewed ${rec.reviewed} (${rec.significant} fresh Medium+ fixed), compacted ${rec.compacted}, ${rec.specFixes} spec fixes; next pass: ${again.join(', ') || 'none'}`)
+    log(`pass ${pass}: ${rec.blocks} blocks, ${rec.cuts} cut changes, ${rec.progressFixes} progress-review fixes, drafted ${rec.drafted}, reviewed ${rec.reviewed} (${rec.significant} fresh Medium+ fixed), ${rec.specFixes} spec fixes; next pass: ${again.join(', ') || 'none'}`)
+    await close(passMessage(work, questions.slice(asked), again))
     if (!again.length) {
       stopReason = 'converged'
       break
